@@ -1,0 +1,54 @@
+[
+ {
+  "mode": "subway",
+  "line": "2",
+  "headsign": "Gyodae · Seocho",
+  "detail": "Line 2 outer circle · Platform 2",
+  "minutes": 1,
+  "next": [
+   5,
+   9
+  ]
+ },
+ {
+  "mode": "subway",
+  "line": "2",
+  "headsign": "Yeoksam · Samseong",
+  "detail": "Line 2 inner circle · Platform 1",
+  "minutes": 2,
+  "next": [
+   6,
+   11
+  ]
+ },
+ {
+  "mode": "bus",
+  "line": "146",
+  "headsign": "Yeoksam Stn. · Samseong Stn.",
+  "detail": "Gangnam Stn. stop · 80 m",
+  "minutes": 3,
+  "next": [
+   14
+  ]
+ },
+ {
+  "mode": "subway",
+  "line": "신분당",
+  "headsign": "Sinnonhyeon · Sinsa",
+  "detail": "Shinbundang Line · Platform 4",
+  "minutes": 4,
+  "next": [
+   12
+  ]
+ },
+ {
+  "mode": "bus",
+  "line": "3412",
+  "headsign": "Gangnam-gu Office",
+  "detail": "Gangnam Stn. stop · 120 m",
+  "minutes": 6,
+  "next": [
+   17
+  ]
+ }
+]

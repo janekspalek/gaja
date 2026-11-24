@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ws.bus.go.kr only serves HTTP; allow cleartext for that host alone. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">ws.bus.go.kr</domain>
+    </domain-config>
+</network-security-config>

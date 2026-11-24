@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Gaja" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/gaja_night</item>
+    </style>
+
+    <!-- Android 12+ system splash: green "g" on night, then hands over to Theme.Gaja. -->
+    <style name="Theme.Gaja.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/gaja_night</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>
+        <item name="postSplashScreenTheme">@style/Theme.Gaja</item>
+    </style>
+</resources>

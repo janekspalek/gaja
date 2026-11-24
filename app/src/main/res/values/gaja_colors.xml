@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="gaja_green">#3DDC97</color>
+    <color name="gaja_night">#0A0C10</color>
+    <color name="gaja_surface">#12161D</color>
+    <color name="gaja_card">#1A1F28</color>
+    <color name="gaja_text">#F3F5F8</color>
+    <color name="gaja_text_secondary">#B7BEC9</color>
+    <color name="gaja_text_tertiary">#8B94A3</color>
+    <color name="gaja_warning">#F2B441</color>
+</resources>

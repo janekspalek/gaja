@@ -1,0 +1,232 @@
+package com.gaja.app.map
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import com.gaja.app.domain.LatLng
+import com.gaja.app.domain.Mode
+import com.gaja.app.ui.theme.Accent
+import com.mapbox.bindgen.Value
+import com.mapbox.geojson.Feature
+import com.mapbox.geojson.FeatureCollection
+import com.mapbox.geojson.LineString
+import com.mapbox.geojson.Point
+import com.mapbox.maps.CameraOptions
+import com.mapbox.maps.EdgeInsets
+import com.mapbox.maps.MapView
+import com.mapbox.maps.Style
+import com.mapbox.maps.extension.compose.MapEffect
+import com.mapbox.maps.extension.compose.MapboxMap
+import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
+import com.mapbox.maps.extension.compose.style.MapStyle
+import com.mapbox.maps.extension.style.expressions.generated.Expression
+import com.mapbox.maps.extension.style.layers.addLayer
+import com.mapbox.maps.extension.style.layers.generated.circleLayer
+import com.mapbox.maps.extension.style.layers.generated.lineLayer
+import com.mapbox.maps.extension.style.layers.properties.generated.LineCap
+import com.mapbox.maps.extension.style.layers.properties.generated.LineJoin
+import com.mapbox.maps.extension.style.sources.addSource
+import com.mapbox.maps.extension.style.sources.generated.GeoJsonSource
+import com.mapbox.maps.extension.style.sources.generated.geoJsonSource
+import com.mapbox.maps.extension.style.sources.getSourceAs
+import com.mapbox.maps.plugin.animation.MapAnimationOptions
+import com.mapbox.maps.plugin.animation.camera
+import com.mapbox.maps.plugin.gestures.gestures
+
+/** Replace with the published Mapbox Studio style URL once it exists. */
+const val GAJA_STYLE_URL = Style.STANDARD
+
+private const val LINES = "gaja-lines"
+private const val POINTS = "gaja-points"
+
+@Composable
+fun MapboxGajaMap(
+    content: MapContent,
+    camera: MapCamera,
+    modifier: Modifier,
+    padding: PaddingValues,
+    interactive: Boolean,
+) {
+    val density = LocalDensity.current
+    val dir = LocalLayoutDirection.current
+    val insets = with(density) {
+        EdgeInsets(
+            padding.calculateTopPadding().toPx() + 48.0, padding.calculateStartPadding(dir).toPx() + 48.0,
+            padding.calculateBottomPadding().toPx() + 48.0, padding.calculateEndPadding(dir).toPx() + 48.0,
+        )
+    }
+    val viewport = rememberMapViewportState {
+        setCameraOptions {
+            val c = (camera as? MapCamera.Center)?.point ?: content.allPoints().firstOrNull()
+            c?.let { center(it.point()) }
+            zoom(14.5)
+            pitch(55.0)
+        }
+    }
+
+    MapboxMap(
+        modifier = modifier,
+        mapViewportState = viewport,
+        compass = {},
+        scaleBar = {},
+        style = { MapStyle(style = GAJA_STYLE_URL) },
+    ) {
+        MapEffect(Unit) { mapView ->
+            mapView.mapboxMap.subscribeStyleLoaded {
+                mapView.mapboxMap.style?.let { style ->
+                    // Standard style night preset matches the night edition.
+                    runCatching {
+                        style.setStyleImportConfigProperty("basemap", "lightPreset", Value.valueOf("night"))
+                        style.setStyleImportConfigProperty("basemap", "show3dObjects", Value.valueOf(true))
+                    }
+                    runCatching { ensureLayers(mapView); pushData(mapView, content) }
+                        .onFailure { android.util.Log.e("GajaMap", "layers", it) }
+                }
+            }
+        }
+        MapEffect(interactive) { mapView ->
+            mapView.gestures.updateSettings {
+                scrollEnabled = interactive; pinchToZoomEnabled = interactive
+                rotateEnabled = interactive; pitchEnabled = interactive
+            }
+        }
+        MapEffect(content) { mapView ->
+            if (mapView.mapboxMap.style?.isStyleLoaded() == true) {
+                ensureLayers(mapView)
+                pushData(mapView, content)
+            }
+        }
+        MapEffect(camera, insets) { mapView ->
+            when (camera) {
+                is MapCamera.Center -> mapView.camera.easeTo(
+                    CameraOptions.Builder().center(camera.point.point()).zoom(camera.zoom).pitch(camera.pitch)
+                        .padding(insets).build(),
+                    MapAnimationOptions.mapAnimationOptions { duration(900) },
+                )
+                is MapCamera.Fit -> {
+                    val pts = camera.points.ifEmpty { content.allPoints() }.map { it.point() }
+                    if (pts.isNotEmpty()) {
+                        mapView.mapboxMap.cameraForCoordinates(
+                            pts, CameraOptions.Builder().pitch(camera.pitch).bearing(camera.bearing).build(), insets, 16.5, null,
+                        ) { cam ->
+                            mapView.camera.easeTo(cam, MapAnimationOptions.mapAnimationOptions { duration(900) })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun LatLng.point(): Point = Point.fromLngLat(lng, lat)
+
+private fun ensureLayers(mapView: MapView) {
+    val style = mapView.mapboxMap.style ?: return
+    if (style.styleSourceExists(LINES)) return
+    style.addSource(geoJsonSource(LINES) { featureCollection(FeatureCollection.fromFeatures(emptyList())) })
+    style.addSource(geoJsonSource(POINTS) { featureCollection(FeatureCollection.fromFeatures(emptyList())) })
+
+    val color = Expression.toColor(Expression.get("color"))
+    val isWalk = Expression.eq(Expression.get("mode"), Expression.literal("walk"))
+    val ride = Expression.not(isWalk)
+    val opacity = Expression.get("opacity")
+    // Widths grow with zoom so routes read at city scale and street scale alike.
+    fun byZoom(vararg stops: Pair<Double, Double>) = Expression.interpolate {
+        exponential { literal(1.5) }; zoom()
+        stops.forEach { (z, w) -> stop { literal(z); literal(w) } }
+    }
+    // Wide soft halo, then a tighter bright glow: matches the neon look in the designs.
+    style.addLayer(lineLayer("gaja-line-halo", LINES) {
+        filter(ride)
+        lineColor(color); lineWidth(byZoom(11.0 to 30.0, 14.0 to 44.0, 17.0 to 72.0)); lineBlur(byZoom(11.0 to 20.0, 14.0 to 30.0, 17.0 to 48.0))
+        lineOpacity(Expression.product(opacity, Expression.literal(0.55)))
+        lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
+    })
+    style.addLayer(lineLayer("gaja-line-glow", LINES) {
+        filter(ride)
+        lineColor(color); lineWidth(byZoom(11.0 to 16.0, 14.0 to 22.0, 17.0 to 34.0)); lineBlur(byZoom(11.0 to 8.0, 14.0 to 11.0, 17.0 to 16.0))
+        lineOpacity(opacity)
+        lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
+    })
+    // Dark casing keeps the line edge crisp over bright roads and labels.
+    style.addLayer(lineLayer("gaja-line-casing", LINES) {
+        filter(ride)
+        lineColor("#0A0C10"); lineWidth(byZoom(11.0 to 9.0, 14.0 to 12.0, 17.0 to 18.0))
+        lineOpacity(Expression.product(opacity, Expression.literal(0.6)))
+        lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
+    })
+    style.addLayer(lineLayer("gaja-line", LINES) {
+        filter(ride)
+        lineColor(color); lineWidth(byZoom(11.0 to 6.0, 14.0 to 8.0, 17.0 to 13.0)); lineOpacity(opacity)
+        lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
+    })
+    // Walking: round dots (zero-length dashes with round caps) on a dark casing, with a faint glow.
+    style.addLayer(lineLayer("gaja-walk-casing", LINES) {
+        filter(isWalk)
+        lineColor("#0A0C10"); lineWidth(byZoom(11.0 to 7.0, 14.0 to 9.0, 17.0 to 13.0)); lineOpacity(0.55)
+        lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
+    })
+    style.addLayer(lineLayer("gaja-walk-glow", LINES) {
+        filter(isWalk)
+        lineColor("#FFFFFF"); lineWidth(byZoom(11.0 to 6.0, 14.0 to 10.0, 17.0 to 16.0)); lineBlur(6.0); lineOpacity(0.18)
+        lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
+    })
+    style.addLayer(lineLayer("gaja-walk", LINES) {
+        filter(isWalk)
+        lineColor("#FFFFFF"); lineWidth(byZoom(11.0 to 4.5, 14.0 to 6.0, 17.0 to 9.0)); lineOpacity(Expression.product(opacity, Expression.literal(0.95)))
+        lineDasharray(listOf(0.0, 1.8)); lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND)
+        lineEmissiveStrength(1.0)
+    })
+    style.addLayer(circleLayer("gaja-glow", POINTS) {
+        filter(Expression.has("glow"))
+        circleColor(color); circleRadius(Expression.get("glow")); circleOpacity(0.3); circleBlur(0.6)
+        circleEmissiveStrength(1.0)
+    })
+    style.addLayer(circleLayer("gaja-points", POINTS) {
+        circleColor(color); circleRadius(Expression.get("r"))
+        circleStrokeColor(Expression.toColor(Expression.get("stroke")))
+        circleStrokeWidth(Expression.get("sw"))
+        circleEmissiveStrength(1.0)
+        circlePitchAlignment(com.mapbox.maps.extension.style.layers.properties.generated.CirclePitchAlignment.MAP)
+    })
+}
+
+private fun pushData(mapView: MapView, content: MapContent) {
+    val style = mapView.mapboxMap.style ?: return
+    val lineFeatures = content.legs.mapIndexed { i, leg ->
+        Feature.fromGeometry(LineString.fromLngLats(leg.stops.map { it.location.point() })).apply {
+            addStringProperty("color", leg.color().hex())
+            addStringProperty("mode", if (leg.mode == Mode.WALK) "walk" else "ride")
+            addNumberProperty("opacity", if (content.activeLeg >= 0 && i < content.activeLeg) 0.35 else 1.0)
+        }
+    }
+    val pointFeatures = buildList {
+        content.legs.filter { it.mode != Mode.WALK }.forEach { leg ->
+            leg.stops.forEachIndexed { j, stop ->
+                val end = j == 0 || j == leg.stops.lastIndex
+                add(point(stop.location, if (end) "#0A0C10" else leg.color().hex(), if (end) 5.0 else 3.0,
+                    if (end) "#FFFFFF" else "#0A0C10", if (end) 3.0 else 1.5))
+            }
+        }
+        content.destination?.let { add(point(it, Accent.hex(), 8.0, "#0A0C10", 3.0, glow = 18.0)) }
+        content.user?.let { add(point(it, Accent.hex(), 8.0, "#FFFFFF", 3.0, glow = 28.0)) }
+        content.vehicle?.let {
+            val c = content.legs.getOrNull(content.activeLeg)?.color() ?: Accent
+            add(point(it, c.hex(), 10.0, "#FFFFFF", 3.0, glow = 20.0))
+        }
+    }
+    style.getSourceAs<GeoJsonSource>(LINES)?.featureCollection(FeatureCollection.fromFeatures(lineFeatures))
+    style.getSourceAs<GeoJsonSource>(POINTS)?.featureCollection(FeatureCollection.fromFeatures(pointFeatures))
+}
+
+private fun point(p: LatLng, color: String, r: Double, stroke: String, sw: Double, glow: Double? = null) =
+    Feature.fromGeometry(p.point()).apply {
+        addStringProperty("color", color); addNumberProperty("r", r)
+        addStringProperty("stroke", stroke); addNumberProperty("sw", sw)
+        glow?.let { addNumberProperty("glow", it) }
+    }
+

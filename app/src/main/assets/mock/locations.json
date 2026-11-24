@@ -1,0 +1,123 @@
+{
+ "msgHeader": {
+  "headerCd": "0",
+  "headerMsg": "정상적으로 처리되었습니다.",
+  "itemCount": "16"
+ },
+ "msgBody": {
+  "itemList": [
+   {
+    "poiId": "gangnam",
+    "poiNm": "강남역",
+    "addr": "서울 강남구 강남대로 396",
+    "gpsX": "127.0276",
+    "gpsY": "37.4979"
+   },
+   {
+    "poiId": "coex",
+    "poiNm": "코엑스몰",
+    "addr": "서울 강남구 영동대로 513 · COEX Mall",
+    "gpsX": "127.0595",
+    "gpsY": "37.5116"
+   },
+   {
+    "poiId": "samseong",
+    "poiNm": "삼성역",
+    "addr": "서울 강남구 테헤란로 538 · Samseong Stn.",
+    "gpsX": "127.0631",
+    "gpsY": "37.5088"
+   },
+   {
+    "poiId": "hongdae",
+    "poiNm": "홍대입구역",
+    "addr": "서울 마포구 양화로 160 · Hongik Univ. Stn.",
+    "gpsX": "126.9245",
+    "gpsY": "37.5572"
+   },
+   {
+    "poiId": "gyeongbokgung",
+    "poiNm": "경복궁",
+    "addr": "서울 종로구 사직로 161 · Gyeongbokgung Palace",
+    "gpsX": "126.977",
+    "gpsY": "37.5796"
+   },
+   {
+    "poiId": "gwanghwamun",
+    "poiNm": "광화문광장",
+    "addr": "서울 종로구 세종대로 172 · Gwanghwamun Square",
+    "gpsX": "126.9769",
+    "gpsY": "37.5725"
+   },
+   {
+    "poiId": "seoulstn",
+    "poiNm": "서울역",
+    "addr": "서울 용산구 한강대로 405 · Seoul Station",
+    "gpsX": "126.9707",
+    "gpsY": "37.5547"
+   },
+   {
+    "poiId": "myeongdong",
+    "poiNm": "명동",
+    "addr": "서울 중구 명동길 · Myeongdong",
+    "gpsX": "126.985",
+    "gpsY": "37.5636"
+   },
+   {
+    "poiId": "cityhall",
+    "poiNm": "서울시청",
+    "addr": "서울 중구 세종대로 110 · Seoul City Hall",
+    "gpsX": "126.9779",
+    "gpsY": "37.5663"
+   },
+   {
+    "poiId": "yeouido",
+    "poiNm": "여의도역",
+    "addr": "서울 영등포구 여의나루로 40 · Yeouido Stn.",
+    "gpsX": "126.9243",
+    "gpsY": "37.5216"
+   },
+   {
+    "poiId": "jamsil",
+    "poiNm": "잠실역",
+    "addr": "서울 송파구 올림픽로 265 · Jamsil Stn.",
+    "gpsX": "127.1001",
+    "gpsY": "37.5133"
+   },
+   {
+    "poiId": "lotteworld",
+    "poiNm": "롯데월드타워",
+    "addr": "서울 송파구 올림픽로 300 · Lotte World Tower",
+    "gpsX": "127.1025",
+    "gpsY": "37.5126"
+   },
+   {
+    "poiId": "ddp",
+    "poiNm": "동대문디자인플라자",
+    "addr": "서울 중구 을지로 281 · DDP",
+    "gpsX": "127.0092",
+    "gpsY": "37.5665"
+   },
+   {
+    "poiId": "namsan",
+    "poiNm": "N서울타워",
+    "addr": "서울 용산구 남산공원길 105 · N Seoul Tower",
+    "gpsX": "126.9882",
+    "gpsY": "37.5512"
+   },
+   {
+    "poiId": "itaewon",
+    "poiNm": "이태원역",
+    "addr": "서울 용산구 이태원로 177 · Itaewon Stn.",
+    "gpsX": "126.9946",
+    "gpsY": "37.5345"
+   },
+   {
+    "poiId": "seongsu",
+    "poiNm": "성수역",
+    "addr": "서울 성동구 아차산로 100 · Seongsu Stn.",
+    "gpsX": "127.0559",
+    "gpsY": "37.5446"
+   }
+  ]
+ }
+}
