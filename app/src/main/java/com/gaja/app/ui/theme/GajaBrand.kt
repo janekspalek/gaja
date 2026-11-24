@@ -33,4 +33,7 @@ object GajaIcons {
     val Close @Composable get() = v(R.drawable.ic_close)
     val ArrowBack @Composable get() = v(R.drawable.ic_arrow_back)
     val Mark @Composable get() = v(R.drawable.gaja_mark)
+    val Live @Composable get() = v(R.drawable.ic_live)
+    val Layers @Composable get() = v(R.drawable.ic_layers)
+    val Share @Composable get() = v(R.drawable.ic_share)
 }

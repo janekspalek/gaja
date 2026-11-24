@@ -9,6 +9,8 @@ val Background = Color(0xFF0A0C10)
 val Sheet = Color(0xFF12161D)
 val Card = Color(0xFF1A1F28)
 val Stroke = Color(0xFF262C37)
+/** Lighter outline: sheet handle, outlined buttons, swap button fill. */
+val Stroke2 = Color(0xFF323946)
 val TextPrimary = Color(0xFFF3F5F8)
 val TextSecondary = Color(0xFFB7BEC9)
 val TextTertiary = Color(0xFF8B94A3)

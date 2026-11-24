@@ -16,7 +16,11 @@ data class MapContent(
     val vehicle: LatLng? = null,
     /** Index of the leg in progress; earlier legs are drawn dimmed. -1 = none. */
     val activeLeg: Int = -1,
+    /** Labelled pins, e.g. station exit numbers. */
+    val markers: List<MapMarker> = emptyList(),
 )
+
+data class MapMarker(val location: LatLng, val label: String, val highlighted: Boolean = false)
 
 sealed interface MapCamera {
     data class Center(val point: LatLng, val zoom: Double = 15.0, val pitch: Double = 55.0, val token: Int = 0) : MapCamera
@@ -33,4 +37,4 @@ fun Leg.color(): Color = when (mode) {
 fun Color.hex(): String = String.format("#%06X", toArgb() and 0xFFFFFF)
 
 fun MapContent.allPoints(): List<LatLng> =
-    legs.flatMap { leg -> leg.stops.map { it.location } } + listOfNotNull(user, destination)
+    legs.flatMap { leg -> leg.stops.map { it.location } } + markers.map { it.location } + listOfNotNull(user, destination)

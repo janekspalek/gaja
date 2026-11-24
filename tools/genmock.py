@@ -95,4 +95,58 @@ dump("nearby.json", [
  {"mode":"subway","line":"신분당","headsign":"Sinnonhyeon · Sinsa","detail":"Shinbundang Line · Platform 4","minutes":4,"next":[12]},
  {"mode":"bus","line":"3412","headsign":"Gangnam-gu Office","detail":"Gangnam Stn. stop · 120 m","minutes":6,"next":[17]},
 ])
+
+# Stations: sample exits, facilities and departures for the Station screen (no live data in the routing API).
+import math
+def exits(lat, lng, n, landmarks, radius=130):
+    out_ = []
+    for k in range(n):
+        a = math.radians(90 - k * 360 / n)          # exit 1 north, then clockwise
+        r = radius * (0.8 + 0.4 * ((k * 7) % 5) / 4)
+        out_.append({"number": str(k + 1), "lat": round(lat + r * math.sin(a) / 111000, 6),
+                     "lng": round(lng + r * math.cos(a) / (111000 * math.cos(math.radians(lat))), 6),
+                     "landmark": landmarks.get(k + 1, "")})
+    return out_
+def dep(line, headsign, direction, crowd, minutes, nxt):
+    return {"line": line, "headsign": headsign, "direction": direction, "crowding": crowd, "minutes": minutes, "next": nxt}
+stations = [
+ {"id":"gangnam","name":"Gangnam","nameKo":"강남","code":"Station 222 · D07","lines":["2","신분당"],"lat":37.4979,"lng":127.0276,
+  "exits":exits(37.4979,127.0276,12,{11:"Gangnam Stn. bus stop",10:"CGV Gangnam",2:"Teheran-ro",5:"Gangnam-daero",9:"Seocho-daero"}),
+  "facilities":["elevator","restroom","lockers","wifi"],
+  "departures":[dep("2","Yeoksam · Samseong","Inner circle","busy",2,[9]),dep("2","Gyodae · Seocho","Outer circle","moderate",1,[5]),
+                dep("신분당","Sinnonhyeon · Sinsa","Northbound","quiet",4,[12]),dep("신분당","Yangjae · Gwanggyo","Southbound","moderate",6,[14])]},
+ {"id":"yeoksam","name":"Yeoksam","nameKo":"역삼","code":"Station 221","lines":["2"],"lat":37.5006,"lng":127.0364,
+  "exits":exits(37.5006,127.0364,8,{3:"GS Tower",8:"Yeoksam-dong"}),"facilities":["elevator","restroom"],
+  "departures":[dep("2","Seolleung · Samseong","Inner circle","moderate",3,[8]),dep("2","Gangnam · Gyodae","Outer circle","busy",2,[6])]},
+ {"id":"seolleung","name":"Seolleung","nameKo":"선릉","code":"Station 220 · K215","lines":["2","수인분당"],"lat":37.5045,"lng":127.0490,
+  "exits":exits(37.5045,127.0490,10,{8:"Seolleung and Jeongneung"}),"facilities":["elevator","restroom","lockers"],
+  "departures":[dep("2","Samseong · Jamsil","Inner circle","moderate",1,[6]),dep("2","Yeoksam · Gangnam","Outer circle","moderate",4,[9]),
+                dep("수인분당","Gangnam-gu Office · Wangsimni","Northbound","quiet",5,[15]),dep("수인분당","Seonjeongneung · Suwon","Southbound","quiet",8,[18])]},
+ {"id":"samseong","name":"Samseong","nameKo":"삼성","code":"Station 219","lines":["2"],"lat":37.5088,"lng":127.0631,
+  "exits":exits(37.5088,127.0631,8,{5:"COEX Mall",6:"COEX Mall",4:"Hyundai Dept. Store"}),"facilities":["elevator","restroom","lockers","wifi"],
+  "departures":[dep("2","Sports Complex · Jamsil","Inner circle","busy",2,[7]),dep("2","Seolleung · Gangnam","Outer circle","moderate",3,[8])]},
+ {"id":"jamsil","name":"Jamsil","nameKo":"잠실","code":"Station 216 · 814","lines":["2","8"],"lat":37.5133,"lng":127.1001,
+  "exits":exits(37.5133,127.1001,12,{2:"Lotte World",1:"Lotte World Tower",4:"Lotte World Mall"}),"facilities":["elevator","restroom","lockers","wifi"],
+  "departures":[dep("2","Seongnae · Gangbyeon","Inner circle","busy",1,[5]),dep("2","Sports Complex · Gangnam","Outer circle","busy",3,[7]),
+                dep("8","Mongchontoseong · Amsa","Northbound","moderate",4,[11]),dep("8","Seokchon · Moran","Southbound","quiet",6,[13])]},
+ {"id":"hongdae","name":"Hongik Univ.","nameKo":"홍대입구","code":"Station 239 · A03 · K314","lines":["2","공항철도","경의중앙"],"lat":37.5572,"lng":126.9245,
+  "exits":exits(37.5572,126.9245,9,{9:"Hongdae street",8:"Yeonnam-dong",3:"Gyeongui Line Forest Park"}),"facilities":["elevator","restroom","lockers","wifi"],
+  "departures":[dep("2","Sinchon · City Hall","Inner circle","busy",2,[6]),dep("2","Hapjeong · Dangsan","Outer circle","moderate",4,[9]),
+                dep("공항철도","Incheon Airport","Westbound","moderate",7,[19]),dep("공항철도","Gongdeok · Seoul Stn.","Eastbound","quiet",5,[17])]},
+ {"id":"seoulstn","name":"Seoul Station","nameKo":"서울역","code":"Station 133 · 426 · A01","lines":["1","4","공항철도"],"lat":37.5547,"lng":126.9707,
+  "exits":exits(37.5547,126.9707,15,{1:"Seoul Square",2:"Namdaemun",12:"KTX station"},radius=170),"facilities":["elevator","restroom","lockers","wifi"],
+  "departures":[dep("1","City Hall · Jongno","Northbound","busy",3,[8]),dep("4","Hoehyeon · Myeongdong","Northbound","moderate",2,[7]),
+                dep("4","Sookmyung Women's Univ. · Sadang","Southbound","moderate",5,[11]),dep("공항철도","Gongdeok · Incheon Airport","Westbound","quiet",6,[18])]},
+ {"id":"myeongdong","name":"Myeongdong","nameKo":"명동","code":"Station 424","lines":["4"],"lat":37.5609,"lng":126.9863,
+  "exits":exits(37.5609,126.9863,10,{6:"Myeongdong street",8:"Myeongdong Cathedral",3:"N Seoul Tower cable car"}),"facilities":["elevator","restroom","lockers"],
+  "departures":[dep("4","Chungmuro · Dongdaemun","Northbound","busy",1,[5]),dep("4","Hoehyeon · Seoul Stn.","Southbound","moderate",3,[8])]},
+ {"id":"gyeongbokgung","name":"Gyeongbokgung","nameKo":"경복궁","code":"Station 327","lines":["3"],"lat":37.5757,"lng":126.9735,
+  "exits":exits(37.5757,126.9735,7,{5:"Gyeongbokgung Palace",4:"National Palace Museum",2:"Seochon village"}),"facilities":["elevator","restroom"],
+  "departures":[dep("3","Anguk · Jongno 3-ga","Southbound","moderate",2,[9]),dep("3","Dongnimmun · Gupabal","Northbound","quiet",5,[12])]},
+ {"id":"yeouido","name":"Yeouido","nameKo":"여의도","code":"Station 526 · 915","lines":["5","9"],"lat":37.5216,"lng":126.9243,
+  "exits":exits(37.5216,126.9243,6,{3:"IFC Mall",5:"Yeouido Park"}),"facilities":["elevator","restroom","lockers"],
+  "departures":[dep("5","Yeouinaru · Gwanghwamun","Northbound","busy",2,[6]),dep("9","Noryangjin · Gangnam","Express · Eastbound","busy",3,[10]),
+                dep("9","Gimpo Airport","Westbound","moderate",4,[12])]},
+]
+dump("stations.json", stations)
 print(sorted(os.listdir(out)))

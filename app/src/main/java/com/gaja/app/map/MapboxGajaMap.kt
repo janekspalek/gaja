@@ -1,5 +1,6 @@
 package com.gaja.app.map
 
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -21,6 +22,9 @@ import com.mapbox.maps.MapView
 import com.mapbox.maps.Style
 import com.mapbox.maps.extension.compose.MapEffect
 import com.mapbox.maps.extension.compose.MapboxMap
+import com.mapbox.maps.extension.compose.annotation.ViewAnnotation
+import com.mapbox.maps.viewannotation.viewAnnotationOptions
+import com.mapbox.maps.viewannotation.geometry
 import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
 import com.mapbox.maps.extension.compose.style.MapStyle
 import com.mapbox.maps.extension.style.expressions.generated.Expression
@@ -59,6 +63,9 @@ fun MapboxGajaMap(
             padding.calculateBottomPadding().toPx() + 48.0, padding.calculateEndPadding(dir).toPx() + 48.0,
         )
     }
+    // The style-loaded callback is registered once; read the latest content through this,
+    // otherwise it draws whatever was passed on first composition (often still empty).
+    val latestContent by androidx.compose.runtime.rememberUpdatedState(content)
     val viewport = rememberMapViewportState {
         setCameraOptions {
             val c = (camera as? MapCamera.Center)?.point ?: content.allPoints().firstOrNull()
@@ -83,10 +90,20 @@ fun MapboxGajaMap(
                         style.setStyleImportConfigProperty("basemap", "lightPreset", Value.valueOf("night"))
                         style.setStyleImportConfigProperty("basemap", "show3dObjects", Value.valueOf(true))
                     }
-                    runCatching { ensureLayers(mapView); pushData(mapView, content) }
+                    runCatching { ensureLayers(mapView); pushData(mapView, latestContent) }
                         .onFailure { android.util.Log.e("GajaMap", "layers", it) }
                 }
             }
+        }
+        content.user?.let { u ->
+            ViewAnnotation(
+                options = viewAnnotationOptions { geometry(u.point()); allowOverlap(true) },
+            ) { UserPuck() }
+        }
+        content.markers.forEach { m ->
+            ViewAnnotation(
+                options = viewAnnotationOptions { geometry(m.location.point()); allowOverlap(true) },
+            ) { MarkerBadge(m) }
         }
         MapEffect(interactive) { mapView ->
             mapView.gestures.updateSettings {
@@ -183,7 +200,8 @@ private fun ensureLayers(mapView: MapView) {
     })
     style.addLayer(circleLayer("gaja-glow", POINTS) {
         filter(Expression.has("glow"))
-        circleColor(color); circleRadius(Expression.get("glow")); circleOpacity(0.3); circleBlur(0.6)
+        circleColor(color); circleRadius(Expression.get("glow")); circleOpacity(0.22); circleBlur(0.35)
+        circlePitchAlignment(com.mapbox.maps.extension.style.layers.properties.generated.CirclePitchAlignment.VIEWPORT)
         circleEmissiveStrength(1.0)
     })
     style.addLayer(circleLayer("gaja-points", POINTS) {
@@ -191,7 +209,8 @@ private fun ensureLayers(mapView: MapView) {
         circleStrokeColor(Expression.toColor(Expression.get("stroke")))
         circleStrokeWidth(Expression.get("sw"))
         circleEmissiveStrength(1.0)
-        circlePitchAlignment(com.mapbox.maps.extension.style.layers.properties.generated.CirclePitchAlignment.MAP)
+        // Upright dots, as in the designs (MAP alignment lays them flat into ellipses under pitch).
+        circlePitchAlignment(com.mapbox.maps.extension.style.layers.properties.generated.CirclePitchAlignment.VIEWPORT)
     })
 }
 
@@ -213,7 +232,7 @@ private fun pushData(mapView: MapView, content: MapContent) {
             }
         }
         content.destination?.let { add(point(it, Accent.hex(), 8.0, "#0A0C10", 3.0, glow = 18.0)) }
-        content.user?.let { add(point(it, Accent.hex(), 8.0, "#FFFFFF", 3.0, glow = 28.0)) }
+        // The user location is a Compose overlay ([UserPuck]) so its halo renders on every GPU.
         content.vehicle?.let {
             val c = content.legs.getOrNull(content.activeLeg)?.color() ?: Accent
             add(point(it, c.hex(), 10.0, "#FFFFFF", 3.0, glow = 20.0))

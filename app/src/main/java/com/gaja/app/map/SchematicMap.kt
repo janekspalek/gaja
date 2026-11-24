@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -115,6 +116,16 @@ private fun DrawScope.drawRoute(content: MapContent, project: (LatLng) -> Offset
                 drawCircle(if (end) Background else c, if (end) 3.5.dp.toPx() else 2.dp.toPx(), p)
             }
         }
+    }
+    content.markers.forEach { m ->
+        val p = project(m.location)
+        drawCircle(if (m.highlighted) Accent else Background, 13.dp.toPx(), p)
+        drawCircle(if (m.highlighted) Accent else Color.White, 13.dp.toPx(), p, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+        val paint = android.graphics.Paint().apply {
+            isAntiAlias = true; textAlign = android.graphics.Paint.Align.CENTER; textSize = 12.dp.toPx()
+            isFakeBoldText = true; color = if (m.highlighted) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+        }
+        drawContext.canvas.nativeCanvas.drawText(m.label, p.x, p.y + 4.dp.toPx(), paint)
     }
     content.destination?.let {
         val p = project(it)

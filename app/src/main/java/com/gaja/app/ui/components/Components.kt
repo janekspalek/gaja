@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.gaja.app.domain.Line
 import com.gaja.app.domain.Mode
@@ -62,6 +63,7 @@ import com.gaja.app.ui.theme.Card
 import com.gaja.app.ui.theme.LineColors
 import com.gaja.app.ui.theme.OnAccent
 import com.gaja.app.ui.theme.Stroke
+import com.gaja.app.ui.theme.Stroke2
 import com.gaja.app.ui.theme.TextPrimary
 import com.gaja.app.ui.theme.TextSecondary
 import com.gaja.app.ui.theme.TextTertiary
@@ -72,20 +74,28 @@ fun Line.color(): Color = when (mode) {
     Mode.WALK -> LineColors.Walk
 }
 
-/** Round badge for subway lines ("2"), pill for buses and named lines ("146", "신분당"). */
+/**
+ * Line badge as in the designs: subway lines are round ("2") or, in departure lists, a short
+ * pill ([wide]); named subway lines are pills ("신분당"); buses are rounded rectangles ("146").
+ */
 @Composable
-fun LineChip(line: Line, modifier: Modifier = Modifier, size: Dp = 32.dp) {
-    val round = line.mode == Mode.SUBWAY && line.label.length == 1
+fun LineChip(line: Line, modifier: Modifier = Modifier, size: Dp = 24.dp, wide: Boolean = false) {
+    val single = line.mode == Mode.SUBWAY && line.label.length == 1
+    val shape = when {
+        line.mode == Mode.BUS -> RoundedCornerShape(size * 0.28f)
+        else -> CircleShape
+    }
     Box(
         modifier
-            .heightIn(min = size)
-            .then(if (round) Modifier.size(size) else Modifier.widthIn(min = size))
-            .clip(if (round) CircleShape else RoundedCornerShape(10.dp))
+            .height(size)
+            .then(if (single && !wide) Modifier.width(size) else Modifier.widthIn(min = size * 1.45f))
+            .clip(shape)
             .background(line.color())
-            .padding(horizontal = if (round) 0.dp else 10.dp),
+            .padding(horizontal = if (single && !wide) 0.dp else size * 0.3f),
         contentAlignment = Alignment.Center,
     ) {
-        Text(line.label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.48f).sp, maxLines = 1)
+        Text(line.label, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = (size.value * 0.55f).sp,
+            letterSpacing = (-0.02).em, maxLines = 1)
     }
 }
 
@@ -100,28 +110,32 @@ fun modeIcon(mode: Mode): ImageVector = when (mode) {
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Button(
         onClick = onClick, enabled = enabled,
-        modifier = modifier.height(56.dp),
+        modifier = modifier.then(if (enabled) Modifier.glow(Accent, radius = 18.dp, cornerRadius = 28.dp, alpha = 0.3f) else Modifier).height(56.dp),
         shape = RoundedCornerShape(28.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
-    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+    ) { Text(text, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, letterSpacing = (-0.2).sp) }
 }
 
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     OutlinedButton(
-        onClick = onClick, modifier = modifier.height(52.dp), shape = RoundedCornerShape(26.dp),
-        border = BorderStroke(1.dp, Stroke),
+        onClick = onClick, modifier = modifier.height(44.dp), shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.5.dp, Stroke2), contentPadding = PaddingValues(horizontal = 20.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-    ) { Text(text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp) }
+    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = (-0.1).sp) }
 }
 
 /** Circular icon button on a card background (back, swap, locate...). */
 @Composable
-fun RoundIconButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = TextPrimary, size: Dp = 48.dp) {
+fun RoundIconButton(
+    icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    tint: Color = TextPrimary, size: Dp = 44.dp, background: Color = Card, bordered: Boolean = true,
+) {
     Box(
-        modifier.size(size).clip(CircleShape).background(Card).border(1.dp, Stroke, CircleShape).clickable(onClick = onClick),
+        modifier.size(size).clip(CircleShape).background(background)
+            .then(if (bordered) Modifier.border(1.dp, Stroke, CircleShape) else Modifier).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, contentDescription, tint = tint) }
+    ) { Icon(icon, contentDescription, tint = tint, modifier = Modifier.size(size * 0.5f)) }
 }
 
 @Composable
@@ -133,16 +147,16 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) =
 fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Box(
         modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .height(36.dp)
+            .clip(RoundedCornerShape(18.dp))
             .background(if (selected) AccentDim else Card)
-            .border(1.dp, if (selected) Accent else Stroke, RoundedCornerShape(20.dp))
+            .border(1.5.dp, if (selected) Accent else Stroke, RoundedCornerShape(18.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .alpha(if (enabled) 1f else 0.45f)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (selected) Accent else TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text(text, color = if (selected) Accent else TextPrimary, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -150,13 +164,13 @@ fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
 fun Tag(text: String, modifier: Modifier = Modifier, color: Color = Accent, background: Color = AccentDim) {
     Text(
         text, color = color, fontWeight = FontWeight.Bold, fontSize = 12.sp,
-        modifier = modifier.clip(RoundedCornerShape(8.dp)).background(background).padding(horizontal = 8.dp, vertical = 3.dp),
+        modifier = modifier.clip(RoundedCornerShape(8.dp)).background(background).padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
 
 @Composable
 fun SheetHandle(modifier: Modifier = Modifier) {
-    Box(modifier.padding(vertical = 10.dp).width(40.dp).height(4.dp).clip(CircleShape).background(Stroke))
+    Box(modifier.padding(vertical = 10.dp).width(38.dp).height(4.dp).clip(CircleShape).background(Stroke2))
 }
 
 @Composable
@@ -207,8 +221,8 @@ fun ErrorState(error: TransitError, onRetry: () -> Unit, modifier: Modifier = Mo
 }
 
 @Composable
-fun MetaText(text: String, modifier: Modifier = Modifier, color: Color = TextSecondary) {
-    Text(text, color = color, style = MaterialTheme.typography.bodyMedium, modifier = modifier)
+fun MetaText(text: String, modifier: Modifier = Modifier, color: Color = TextSecondary, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium) {
+    Text(text, color = color, style = style, modifier = modifier)
 }
 
 @Composable

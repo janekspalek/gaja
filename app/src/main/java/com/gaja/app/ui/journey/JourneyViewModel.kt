@@ -12,10 +12,14 @@ import com.gaja.app.domain.Route
 import com.gaja.app.domain.RoutePreference
 import com.gaja.app.domain.TransitError
 import com.gaja.app.domain.TransitException
+import com.gaja.app.domain.SavedKind
+import com.gaja.app.domain.SavedPlace
+import com.gaja.app.data.saved.StoredTrip
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalTime
@@ -41,7 +45,13 @@ data class JourneyState(
     val departAt: LocalTime = LocalTime.now(),
     val recents: List<RecentTrip> = emptyList(),
     val nearby: List<Departure> = emptyList(),
+    val saved: List<SavedPlace> = emptyList(),
 ) {
+    val home: SavedPlace? get() = saved.firstOrNull { it.kind == SavedKind.HOME }
+    val work: SavedPlace? get() = saved.firstOrNull { it.kind == SavedKind.WORK }
+    fun isStationSaved(id: String) = saved.any { it.stationId == id }
+    fun isPlaceSaved(placeId: String) = saved.any { it.place.id == placeId }
+
     /** Where the map centres when idle. */
     val mapCenter: LatLng get() = userLocation ?: Geo.SeoulCityHall
 }
@@ -58,8 +68,17 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
 
     val usingMock get() = container.usingMock
 
+    private val store = container.saved
+
     init {
         refreshLocation()
+        viewModelScope.launch { store.saved.collect { list -> _state.update { it.copy(saved = list) } } }
+        viewModelScope.launch {
+            // Recents load once; after that the in-memory list is the source and is written back on change.
+            store.recents.first().let { trips ->
+                _state.update { st -> st.copy(recents = (st.recents + trips.map { RecentTrip(it.from, it.to) }).distinct().take(10)) }
+            }
+        }
         viewModelScope.launch {
             runCatching { repo.nearbyDepartures() }.onSuccess { d -> _state.update { it.copy(nearby = d) } }
         }
@@ -107,6 +126,23 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
 
     fun retry() = loadRoutes()
 
+    // ---- Saved places ----
+    fun setSlot(kind: SavedKind, place: Place) { viewModelScope.launch { store.setSlot(kind, place) } }
+    fun savePlace(place: Place) { viewModelScope.launch { store.add(place) } }
+    fun rename(id: String, label: String) { viewModelScope.launch { store.rename(id, label) } }
+    fun removeSaved(id: String) { viewModelScope.launch { store.remove(id) } }
+    fun togglePlace(place: Place) {
+        val existing = _state.value.saved.firstOrNull { it.place.id == place.id && it.kind == SavedKind.FAVORITE }
+        viewModelScope.launch { if (existing != null) store.remove(existing.id) else store.add(place) }
+    }
+    fun toggleStation(station: com.gaja.app.domain.Station) {
+        viewModelScope.launch {
+            if (_state.value.isStationSaved(station.id)) store.removeStation(station.id)
+            else store.add(station.asPlace(), station.id)
+        }
+    }
+    fun clearRecents() { _state.update { it.copy(recents = emptyList()) }; viewModelScope.launch { store.setRecents(emptyList()) } }
+
     private fun reloadIfReady() { if (_state.value.to != null) loadRoutes() }
 
     fun currentLocationPlace(): Place =
@@ -128,6 +164,7 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
                         recents = (listOf(trip) + st.recents.filterNot { it.to.id == trip.to.id && it.from.id == trip.from.id }).take(10),
                     )
                 }
+                store.setRecents(_state.value.recents.map { StoredTrip(it.from, it.to) })
             } catch (e: TransitException) {
                 _state.update { it.copy(routes = RoutesState.Failed(e.error)) }
             } catch (e: kotlinx.coroutines.CancellationException) {

@@ -1,5 +1,6 @@
 package com.gaja.app.ui.splash
 
+import com.gaja.app.ui.components.glow
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -52,7 +53,7 @@ fun SplashScreen(onGetStarted: () -> Unit) {
                     withStyle(SpanStyle(color = TextPrimary, fontWeight = FontWeight.Bold)) { append("가자") }
                     withStyle(SpanStyle(color = TextSecondary)) { append(" · let's go") }
                 },
-                fontSize = 16.sp,
+                fontSize = 16.sp, fontWeight = FontWeight.Medium,
             )
         }
         Column(
@@ -70,7 +71,7 @@ fun SplashScreen(onGetStarted: () -> Unit) {
 fun GajaLogo(sizeDp: Int) {
     Box(
         Modifier.size(sizeDp.dp)
-            .shadow(32.dp, RoundedCornerShape((sizeDp * 0.28).dp), ambientColor = Accent, spotColor = Accent)
+            .glow(Accent, radius = 36.dp, cornerRadius = (sizeDp * 0.28).dp, alpha = 0.45f)
             .clip(RoundedCornerShape((sizeDp * 0.28).dp))
             .background(Accent),
         contentAlignment = Alignment.Center,

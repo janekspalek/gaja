@@ -1,5 +1,7 @@
 package com.gaja.app.ui.detail
 
+import com.gaja.app.ui.theme.GajaIcons
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gaja.app.ui.theme.DisplayFamily
+import com.gaja.app.ui.theme.Numbers
 import com.gaja.app.domain.Leg
 import com.gaja.app.domain.Mode
 import com.gaja.app.domain.Place
@@ -62,7 +64,10 @@ import com.gaja.app.ui.theme.TextTertiary
 import java.time.LocalTime
 
 @Composable
-fun RouteDetailScreen(route: Route, destination: Place, departAt: LocalTime, onBack: () -> Unit, onStart: () -> Unit) {
+fun RouteDetailScreen(
+    route: Route, destination: Place, departAt: LocalTime, onBack: () -> Unit, onStart: () -> Unit,
+    onStation: (com.gaja.app.domain.Stop) -> Unit = {},
+) {
     Box(Modifier.fillMaxSize().background(Background)) {
         GajaMap(
             content = MapContent(legs = route.legs, destination = destination.location),
@@ -80,8 +85,8 @@ fun RouteDetailScreen(route: Route, destination: Place, departAt: LocalTime, onB
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(buildAnnotatedString {
-                        withStyle(SpanStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold, fontFamily = DisplayFamily)) { append("${route.totalMinutes}") }
-                        withStyle(SpanStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold)) { append(" min") }
+                        withStyle(MaterialTheme.typography.headlineLarge.toSpanStyle()) { append("${route.totalMinutes}") }
+                        withStyle(Numbers.CardUnit.toSpanStyle()) { append(" min") }
                     })
                     Spacer(Modifier.width(12.dp))
                     MetaText("${departAt.hm()} – ${departAt.plusMinutes(route.totalMinutes.toLong()).hm()} · " +
@@ -92,7 +97,7 @@ fun RouteDetailScreen(route: Route, destination: Place, departAt: LocalTime, onB
                 LegBar(route)
             }
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(20.dp)) {
-                itemsIndexed(route.legs) { _, leg -> LegRow(leg) }
+                itemsIndexed(route.legs) { _, leg -> LegRow(leg, onStation) }
                 item { ArriveRow(destination.name) }
             }
             PrimaryButton("Start trip", onStart, Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp))
@@ -101,7 +106,7 @@ fun RouteDetailScreen(route: Route, destination: Place, departAt: LocalTime, onB
 }
 
 @Composable
-private fun LegRow(leg: Leg) {
+private fun LegRow(leg: Leg, onStation: (com.gaja.app.domain.Stop) -> Unit) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         // Timeline rail
         Column(Modifier.width(40.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -118,10 +123,12 @@ private fun LegRow(leg: Leg) {
                 Text("Walk to ${leg.to.name}", style = MaterialTheme.typography.titleMedium)
                 MetaText("${leg.minutes} min · ${meters(leg.distanceMeters)}", color = TextTertiary)
             } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                val stationLink = if (leg.mode == Mode.SUBWAY) Modifier.clickable { onStation(leg.from) } else Modifier
+                Row(stationLink, verticalAlignment = Alignment.CenterVertically) {
                     LineChip(leg.line!!, size = 26.dp)
                     Spacer(Modifier.width(10.dp))
                     Text("Board at ${leg.from.name}", style = MaterialTheme.typography.titleMedium)
+                    if (leg.mode == Mode.SUBWAY) Icon(GajaIcons.ChevronRight, "Station info", tint = TextTertiary, modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.height(4.dp))
                 val next = leg.stops.getOrNull(1)?.name
@@ -134,7 +141,8 @@ private fun LegRow(leg: Leg) {
                         modifier = Modifier.padding(top = 4.dp))
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("Get off at ${leg.to.name}", color = Accent, fontWeight = FontWeight.SemiBold)
+                Text("Get off at ${leg.to.name}", color = Accent, fontWeight = FontWeight.SemiBold,
+                    modifier = if (leg.mode == Mode.SUBWAY) Modifier.clickable { onStation(leg.to) } else Modifier)
             }
         }
     }

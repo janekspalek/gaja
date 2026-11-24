@@ -1,5 +1,11 @@
 package com.gaja.app.ui.trip
 
+import com.gaja.app.ui.components.glow
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import com.gaja.app.ui.theme.GajaIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -94,11 +99,12 @@ fun TripScreen(route: Route, destination: Place, onEnd: () -> Unit) {
             content = MapContent(
                 legs = route.legs,
                 destination = destination.location,
-                user = if (onWalk || arrived) current.stop.location else null,
+                user = if (arrived) destination.location else if (onWalk) current.stop.location else null,
                 vehicle = if (!onWalk && !arrived) current.stop.location else null,
                 activeLeg = current.legIndex,
             ),
-            camera = MapCamera.Center(current.stop.location, zoom = 15.5, pitch = 58.0),
+            camera = if (arrived) MapCamera.Center(destination.location, zoom = 16.5, pitch = 60.0)
+                else MapCamera.Center(current.stop.location, zoom = 15.5, pitch = 58.0),
             modifier = Modifier.fillMaxSize(),
             padding = PaddingValues(top = 160.dp, bottom = 420.dp),
         )
@@ -113,20 +119,24 @@ fun TripScreen(route: Route, destination: Place, onEnd: () -> Unit) {
             Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Arrive ${sim.arrival.hm()}", style = MaterialTheme.typography.headlineLarge)
-                    Text(
-                        if (arrived) "You've arrived" else "Simulated · ${sim.minutesLeft(step)} min left",
-                        color = Accent, fontWeight = FontWeight.SemiBold,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (!arrived) { Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)) }
+                        Text(
+                            if (arrived) "You've arrived" else "Simulated · ${sim.minutesLeft(step)} min left",
+                            color = Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                        )
+                    }
                 }
-                RoundIconButton(if (auto) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (auto) "Pause" else "Play",
-                    { auto = !auto }, size = 52.dp)
-                Spacer(Modifier.width(8.dp))
-                RoundIconButton(Icons.Rounded.SkipNext, "Next stop", { if (!arrived) step++ }, size = 52.dp)
+                if (!arrived) {
+                    RoundIconButton(if (auto) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (auto) "Pause" else "Play", { auto = !auto })
+                    Spacer(Modifier.width(8.dp))
+                    SecondaryButton("End trip", onEnd)
+                }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Timeline(sim, step, destination, Modifier.weight(1f, fill = false))
             if (arrived) PrimaryButton("Done", onEnd, Modifier.fillMaxWidth().padding(20.dp))
-            else SecondaryButton("End trip", onEnd, Modifier.fillMaxWidth().padding(20.dp))
+            else Spacer(Modifier.height(16.dp))
         }
     }
 }
@@ -147,19 +157,19 @@ private fun InstructionCard(sim: TripSimulation, step: Int, destination: Place, 
         }
     }
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Card.copy(alpha = 0.97f))
-            .border(1.dp, Stroke, RoundedCornerShape(28.dp)).padding(16.dp),
+        modifier.fillMaxWidth().heightIn(min = 95.dp).clip(RoundedCornerShape(28.dp)).background(Card.copy(alpha = 0.97f))
+            .border(1.dp, Stroke, RoundedCornerShape(28.dp)).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(60.dp).clip(RoundedCornerShape(18.dp)).background(badge), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(50.dp).clip(RoundedCornerShape(14.dp)).background(badge), contentAlignment = Alignment.Center) {
             Icon(if (arrived) Icons.Rounded.Flag else modeIcon(leg.mode), null,
-                tint = if (arrived) OnAccent else Color.White, modifier = Modifier.size(30.dp))
+                tint = if (arrived) OnAccent else Color.White, modifier = Modifier.size(26.dp))
         }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(14.dp))
         Column {
-            Text(kicker, color = TextSecondary, fontSize = 14.sp)
-            Text(title, style = MaterialTheme.typography.headlineMedium)
-            Text(sub, color = TextSecondary, fontSize = 14.sp)
+            Text(kicker, color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+            Text(title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 21.sp, lineHeight = 26.sp))
+            Text(sub, color = TextSecondary, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp))
         }
     }
 }
@@ -174,20 +184,39 @@ private fun Timeline(sim: TripSimulation, step: Int, destination: Place, modifie
         s.legIndex == cur.legIndex || (i > step && sim.route.legs[s.legIndex].mode == Mode.WALK) || i == sim.lastIndex
     }
     LazyColumn(modifier, contentPadding = PaddingValues(horizontal = 20.dp)) {
-        itemsIndexed(rows) { _, (i, s) ->
+        itemsIndexed(rows) { idx, (i, s) ->
             val leg = sim.route.legs[s.legIndex]
             val passed = i < step
             val now = i == step
             val isLast = i == sim.lastIndex
-            Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
-                    val c = if (leg.mode == Mode.WALK) TextTertiary else leg.color()
-                    Box(Modifier.size(if (now) 22.dp else 12.dp).clip(CircleShape)
-                        .background(if (passed) c.copy(alpha = 0.4f) else if (now) Background else c)
-                        .border(if (now) 3.dp else 0.dp, if (now) Accent else Color.Transparent, CircleShape))
+            val afterRide = s.legIndex > 0 && sim.route.legs[s.legIndex - 1].mode != Mode.WALK
+            val getOff = leg.mode == Mode.WALK && afterRide && !passed
+            Row(Modifier.fillMaxWidth().height(if (now) 40.dp else 32.dp), verticalAlignment = Alignment.CenterVertically) {
+                val c = if (leg.mode == Mode.WALK) TextTertiary else leg.color()
+                val first = idx == 0
+                val lastRow = idx == rows.lastIndex
+                Box(
+                    Modifier.width(24.dp).fillMaxHeight().drawBehind {
+                        // Rail joining the stops, in the colour of the leg; dashed grey while walking.
+                        val x = size.width / 2
+                        val top = if (first) size.height / 2 else 0f
+                        val bottom = if (lastRow) size.height / 2 else size.height
+                        val railColor = if (passed) c.copy(alpha = 0.4f) else c
+                        val effect = if (leg.mode == Mode.WALK) PathEffect.dashPathEffect(floatArrayOf(4f, 8f)) else null
+                        drawLine(railColor, Offset(x, top), Offset(x, bottom), strokeWidth = 3.dp.toPx(), pathEffect = effect)
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    when {
+                        now -> Box(Modifier.size(28.dp).glow(Accent, radius = 10.dp, cornerRadius = 14.dp, alpha = 0.5f).clip(CircleShape).background(Background).border(2.5.dp, Accent, CircleShape),
+                            contentAlignment = Alignment.Center) {
+                            Icon(modeIcon(leg.mode), null, tint = Accent, modifier = Modifier.size(15.dp))
+                        }
+                        getOff || isLast -> Box(Modifier.size(12.dp).clip(CircleShape).background(TextPrimary))
+                        else -> Box(Modifier.size(10.dp).clip(CircleShape).background(if (passed) c.copy(alpha = 0.4f) else c))
+                    }
                 }
                 Spacer(Modifier.width(14.dp))
-                val afterRide = s.legIndex > 0 && sim.route.legs[s.legIndex - 1].mode != Mode.WALK
                 val name = when {
                     isLast -> destination.name
                     leg.mode == Mode.WALK && afterRide -> "${leg.from.name} · walk ${leg.minutes} min"
@@ -196,12 +225,13 @@ private fun Timeline(sim: TripSimulation, step: Int, destination: Place, modifie
                 }
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Text(name, color = if (passed) TextTertiary else TextPrimary, fontWeight = if (now) FontWeight.Bold else FontWeight.SemiBold,
-                        fontSize = 17.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false))
                     Spacer(Modifier.width(8.dp))
                     when {
                         now -> Tag("Now")
-                        leg.mode == Mode.WALK && afterRide && !passed -> Tag("Get off")
+                        isLast -> Tag("Arrive", color = TextSecondary, background = Stroke)
+                        getOff -> Tag("Get off")
                         i == step + 1 && !isLast -> Tag("Next", color = TextSecondary, background = Stroke)
                     }
                 }

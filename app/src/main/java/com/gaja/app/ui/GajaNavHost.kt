@@ -24,6 +24,20 @@ import com.gaja.app.ui.search.SearchScreen
 import com.gaja.app.ui.splash.PermissionScreen
 import com.gaja.app.ui.splash.SplashScreen
 import com.gaja.app.ui.trip.TripScreen
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import com.gaja.app.domain.SavedKind
+import com.gaja.app.domain.SavedPlace
+import com.gaja.app.domain.Station
+import com.gaja.app.domain.Stop
+import com.gaja.app.ui.station.StationScreen
+import com.gaja.app.ui.theme.Background
+import kotlinx.coroutines.launch
 
 private object Dest {
     const val SPLASH = "splash"
@@ -35,6 +49,8 @@ private object Dest {
     const val DETAIL = "detail"
     const val TRIP = "trip"
     const val ABOUT = "about"
+    const val STATION = "station/{id}"
+    fun station(id: String) = "station/$id"
 }
 
 @Composable
@@ -53,6 +69,20 @@ fun GajaNavHost(container: AppContainer) {
         nav.navigate(Dest.HOME) { popUpTo(0) }
     }
 
+    val scope = rememberCoroutineScope()
+    /** Opens the Station screen for a stop on a route, if we have details for it. */
+    fun openStationFor(stop: Stop) {
+        scope.launch {
+            val st = container.stations.near(stop.location, stop.name)
+            if (st != null) nav.navigate(Dest.station(st.id))
+            else Toast.makeText(context, "No station details for ${stop.name} yet", Toast.LENGTH_SHORT).show()
+        }
+    }
+    fun openSaved(s: SavedPlace) {
+        if (s.stationId != null) nav.navigate(Dest.station(s.stationId))
+        else { vm.planTo(s.place); nav.navigate(Dest.OPTIONS) }
+    }
+
     NavHost(nav, startDestination = start) {
         composable(Dest.SPLASH) {
             SplashScreen(onGetStarted = {
@@ -67,8 +97,19 @@ fun GajaNavHost(container: AppContainer) {
                 usingMock = vm.usingMock,
                 onSearch = { nav.navigate(Dest.search(SearchField.TO)) },
                 onPlace = { vm.planTo(it); nav.navigate(Dest.OPTIONS) },
-                onRecent = { vm.planTrip(it.from, it.to); nav.navigate(Dest.OPTIONS) },
+                onRecent = {
+                    // "Current location" in a stored trip means wherever the user is now.
+                    if (it.from.id == "current") vm.planTo(it.to) else vm.planTrip(it.from, it.to)
+                    nav.navigate(Dest.OPTIONS)
+                },
                 onProfile = { nav.navigate(Dest.ABOUT) },
+                onStation = { nav.navigate(Dest.station(it)) },
+                onOpenSaved = ::openSaved,
+                onSetSlot = { kind -> nav.navigate(Dest.search(if (kind == SavedKind.WORK) SearchField.WORK else SearchField.HOME)) },
+                onAddPlace = { nav.navigate(Dest.search(SearchField.SAVE)) },
+                onRename = { sp, label -> vm.rename(sp.id, label) },
+                onRemove = { vm.removeSaved(it.id) },
+                onClearRecents = vm::clearRecents,
             )
         }
 
@@ -80,6 +121,12 @@ fun GajaNavHost(container: AppContainer) {
                 recents = state.recents.map { it.to }.distinctBy { it.id },
                 search = vm::search,
                 onPick = { place ->
+                    when (field) {
+                        SearchField.HOME -> { vm.setSlot(SavedKind.HOME, place); nav.popBackStack(); return@SearchScreen }
+                        SearchField.WORK -> { vm.setSlot(SavedKind.WORK, place); nav.popBackStack(); return@SearchScreen }
+                        SearchField.SAVE -> { vm.savePlace(place); nav.popBackStack(); return@SearchScreen }
+                        else -> Unit
+                    }
                     if (field == SearchField.FROM) vm.setFrom(place) else if (cameFromOptions) vm.setTo(place) else vm.planTo(place)
                     if (cameFromOptions) nav.popBackStack()
                     else nav.navigate(Dest.OPTIONS) { popUpTo(Dest.HOME) }
@@ -109,7 +156,7 @@ fun GajaNavHost(container: AppContainer) {
                 LaunchedEffect(Unit) { nav.popBackStack() }
             } else {
                 RouteDetailScreen(route, dest, state.departAt, onBack = { nav.popBackStack() },
-                    onStart = { nav.navigate(Dest.TRIP) })
+                    onStart = { nav.navigate(Dest.TRIP) }, onStation = ::openStationFor)
             }
         }
 
@@ -121,6 +168,21 @@ fun GajaNavHost(container: AppContainer) {
             } else {
                 TripScreen(route, dest, onEnd = { nav.popBackStack(Dest.HOME, inclusive = false) })
             }
+        }
+
+        composable(Dest.STATION) { entry ->
+            val id = entry.arguments?.getString("id").orEmpty()
+            val station by produceState<Station?>(null, id) { value = container.stations.byId(id) }
+            station?.let { st ->
+                StationScreen(
+                    station = st,
+                    user = state.userLocation,
+                    saved = state.isStationSaved(st.id),
+                    onBack = { nav.popBackStack() },
+                    onToggleSaved = { vm.toggleStation(st) },
+                    onDirections = { vm.planTo(st.asPlace()); nav.navigate(Dest.OPTIONS) },
+                )
+            } ?: Box(Modifier.fillMaxSize().background(Background))
         }
 
         composable(Dest.ABOUT) {

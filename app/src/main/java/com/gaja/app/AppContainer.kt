@@ -4,6 +4,8 @@ import android.content.Context
 import com.gaja.app.data.PathParser
 import com.gaja.app.data.TransitRepository
 import com.gaja.app.data.mock.MockTransitRepository
+import com.gaja.app.data.mock.SampleStations
+import com.gaja.app.data.saved.SavedStore
 import com.gaja.app.data.remote.RemoteTransitRepository
 import com.gaja.app.data.remote.SeoulPathApi
 import com.gaja.app.location.LocationProvider
@@ -29,6 +31,11 @@ class AppContainer(context: Context) {
         else RemoteTransitRepository(SeoulPathApi.create(json, BuildConfig.DEBUG), parser, BuildConfig.SEOUL_API_KEY, mock)
 
     val location = LocationProvider(context)
+
+    /** Station exits, facilities and arrivals: always sample data. */
+    val stations = SampleStations(context, json)
+
+    val saved = SavedStore(context, json)
 
     val mapboxConfigured: Boolean =
         context.getString(R.string.mapbox_access_token).isNotBlank()

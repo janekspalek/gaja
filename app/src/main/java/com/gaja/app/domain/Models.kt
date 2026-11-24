@@ -1,8 +1,12 @@
 package com.gaja.app.domain
 
+import kotlinx.serialization.Serializable
+
 /** A WGS84 coordinate. */
+@Serializable
 data class LatLng(val lat: Double, val lng: Double)
 
+@Serializable
 data class Place(
     val id: String,
     val name: String,
@@ -42,6 +46,19 @@ data class Route(
     val transitLegs: List<Leg> get() = legs.filter { it.mode != Mode.WALK }
     val transfers: Int get() = (transitLegs.size - 1).coerceAtLeast(0)
     val walkMinutes: Int get() = legs.filter { it.mode == Mode.WALK }.sumOf { it.minutes }
+
+    /**
+     * Estimated adult T-money fare in won under Seoul's integrated transfer system: the highest
+     * base fare of the modes used (subway 1,550, city bus 1,500), plus 100 won for every started
+     * 5 km of ride distance beyond the first 10 km. Walking is free and does not count.
+     */
+    val estimatedFareWon: Int get() {
+        if (transitLegs.isEmpty()) return 0
+        val base = if (transitLegs.any { it.mode == Mode.SUBWAY }) 1550 else 1500
+        val rideKm = transitLegs.sumOf { it.distanceMeters } / 1000.0
+        val extra = if (rideKm <= 10.0) 0 else kotlin.math.ceil((rideKm - 10.0) / 5.0).toInt() * 100
+        return base + extra
+    }
 }
 
 /** Which of the three path operations to call. */
@@ -65,3 +82,51 @@ sealed interface TransitError {
 }
 
 class TransitException(val error: TransitError) : Exception(error.toString())
+
+// ---- Stations (sample data: the routing API has no station details or live arrivals) ----
+
+enum class Crowding { QUIET, MODERATE, BUSY }
+
+enum class Facility { ELEVATOR, RESTROOM, LOCKERS, WIFI }
+
+data class StationExit(val number: String, val location: LatLng, val landmark: String)
+
+data class StationDeparture(
+    val line: Line,
+    val headsign: String,
+    val direction: String,
+    val crowding: Crowding,
+    val minutes: Int,
+    val nextMinutes: List<Int>,
+)
+
+data class Station(
+    val id: String,
+    val name: String,
+    val nameKo: String,
+    /** "Station 222 · D07" */
+    val code: String,
+    val lines: List<Line>,
+    val location: LatLng,
+    val exits: List<StationExit>,
+    val facilities: List<Facility>,
+    val departures: List<StationDeparture>,
+) {
+    fun asPlace() = Place("station_$id", "$name Stn.", nameKo, location)
+}
+
+// ---- Saved places ----
+
+@Serializable
+enum class SavedKind { HOME, WORK, FAVORITE, STATION }
+
+@Serializable
+data class SavedPlace(
+    val id: String,
+    val kind: SavedKind,
+    /** Shown name; the user can rename favourites. */
+    val label: String,
+    val place: Place,
+    /** Set for saved stations so the row opens the Station screen. */
+    val stationId: String? = null,
+)

@@ -1,0 +1,1105 @@
+[
+ {
+  "id": "gangnam",
+  "name": "Gangnam",
+  "nameKo": "강남",
+  "code": "Station 222 · D07",
+  "lines": [
+   "2",
+   "신분당"
+  ],
+  "lat": 37.4979,
+  "lng": 127.0276,
+  "exits": [
+   {
+    "number": "1",
+    "lat": 37.498837,
+    "lng": 127.0276,
+    "landmark": ""
+   },
+   {
+    "number": "2",
+    "lat": 37.498914,
+    "lng": 127.028338,
+    "landmark": "Teheran-ro"
+   },
+   {
+    "number": "3",
+    "lat": 37.498603,
+    "lng": 127.029134,
+    "landmark": ""
+   },
+   {
+    "number": "4",
+    "lat": 37.4979,
+    "lng": 127.028929,
+    "landmark": ""
+   },
+   {
+    "number": "5",
+    "lat": 37.497256,
+    "lng": 127.029006,
+    "landmark": "Gangnam-daero"
+   },
+   {
+    "number": "6",
+    "lat": 37.497089,
+    "lng": 127.02819,
+    "landmark": ""
+   },
+   {
+    "number": "7",
+    "lat": 37.496729,
+    "lng": 127.0276,
+    "landmark": ""
+   },
+   {
+    "number": "8",
+    "lat": 37.496683,
+    "lng": 127.026714,
+    "landmark": ""
+   },
+   {
+    "number": "9",
+    "lat": 37.497373,
+    "lng": 127.026449,
+    "landmark": "Seocho-daero"
+   },
+   {
+    "number": "10",
+    "lat": 37.4979,
+    "lng": 127.025976,
+    "landmark": "CGV Gangnam"
+   },
+   {
+    "number": "11",
+    "lat": 37.498368,
+    "lng": 127.026577,
+    "landmark": "Gangnam Stn. bus stop"
+   },
+   {
+    "number": "12",
+    "lat": 37.498914,
+    "lng": 127.026862,
+    "landmark": ""
+   }
+  ],
+  "facilities": [
+   "elevator",
+   "restroom",
+   "lockers",
+   "wifi"
+  ],
+  "departures": [
+   {
+    "line": "2",
+    "headsign": "Yeoksam · Samseong",
+    "direction": "Inner circle",
+    "crowding": "busy",
+    "minutes": 2,
+    "next": [
+     9
+    ]
+   },
+   {
+    "line": "2",
+    "headsign": "Gyodae · Seocho",
+    "direction": "Outer circle",
+    "crowding": "moderate",
+    "minutes": 1,
+    "next": [
+     5
+    ]
+   },
+   {
+    "line": "신분당",
+    "headsign": "Sinnonhyeon · Sinsa",
+    "direction": "Northbound",
+    "crowding": "quiet",
+    "minutes": 4,
+    "next": [
+     12
+    ]
+   },
+   {
+    "line": "신분당",
+    "headsign": "Yangjae · Gwanggyo",
+    "direction": "Southbound",
+    "crowding": "moderate",
+    "minutes": 6,
+    "next": [
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "id": "yeoksam",
+  "name": "Yeoksam",
+  "nameKo": "역삼",
+  "code": "Station 221",
+  "lines": [
+   "2"
+  ],
+  "lat": 37.5006,
+  "lng": 127.0364,
+  "exits": [
+   {
+    "number": "1",
+    "lat": 37.501537,
+    "lng": 127.0364,
+    "landmark": ""
+   },
+   {
+    "number": "2",
+    "lat": 37.501428,
+    "lng": 127.037444,
+    "landmark": ""
+   },
+   {
+    "number": "3",
+    "lat": 37.5006,
+    "lng": 127.038171,
+    "landmark": "GS Tower"
+   },
+   {
+    "number": "4",
+    "lat": 37.499855,
+    "lng": 127.037339,
+    "landmark": ""
+   },
+   {
+    "number": "5",
+    "lat": 37.499312,
+    "lng": 127.0364,
+    "landmark": ""
+   },
+   {
+    "number": "6",
+    "lat": 37.499937,
+    "lng": 127.035565,
+    "landmark": ""
+   },
+   {
+    "number": "7",
+    "lat": 37.5006,
+    "lng": 127.034924,
+    "landmark": ""
+   },
+   {
+    "number": "8",
+    "lat": 37.501594,
+    "lng": 127.035147,
+    "landmark": "Yeoksam-dong"
+   }
+  ],
+  "facilities": [
+   "elevator",
+   "restroom"
+  ],
+  "departures": [
+   {
+    "line": "2",
+    "headsign": "Seolleung · Samseong",
+    "direction": "Inner circle",
+    "crowding": "moderate",
+    "minutes": 3,
+    "next": [
+     8
+    ]
+   },
+   {
+    "line": "2",
+    "headsign": "Gangnam · Gyodae",
+    "direction": "Outer circle",
+    "crowding": "busy",
+    "minutes": 2,
+    "next": [
+     6
+    ]
+   }
+  ]
+ },
+ {
+  "id": "seolleung",
+  "name": "Seolleung",
+  "nameKo": "선릉",
+  "code": "Station 220 · K215",
+  "lines": [
+   "2",
+   "수인분당"
+  ],
+  "lat": 37.5045,
+  "lng": 127.049,
+  "exits": [
+   {
+    "number": "1",
+    "lat": 37.505437,
+    "lng": 127.049,
+    "landmark": ""
+   },
+   {
+    "number": "2",
+    "lat": 37.505447,
+    "lng": 127.049868,
+    "landmark": ""
+   },
+   {
+    "number": "3",
+    "lat": 37.504934,
+    "lng": 127.050685,
+    "landmark": ""
+   },
+   {
+    "number": "4",
+    "lat": 37.504174,
+    "lng": 127.050264,
+    "landmark": ""
+   },
+   {
+    "number": "5",
+    "lat": 37.503458,
+    "lng": 127.049955,
+    "landmark": ""
+   },
+   {
+    "number": "6",
+    "lat": 37.503563,
+    "lng": 127.049,
+    "landmark": ""
+   },
+   {
+    "number": "7",
+    "lat": 37.503553,
+    "lng": 127.048132,
+    "landmark": ""
+   },
+   {
+    "number": "8",
+    "lat": 37.504066,
+    "lng": 127.047315,
+    "landmark": "Seolleung and Jeongneung"
+   },
+   {
+    "number": "9",
+    "lat": 37.504826,
+    "lng": 127.047736,
+    "landmark": ""
+   },
+   {
+    "number": "10",
+    "lat": 37.505542,
+    "lng": 127.048045,
+    "landmark": ""
+   }
+  ],
+  "facilities": [
+   "elevator",
+   "restroom",
+   "lockers"
+  ],
+  "departures": [
+   {
+    "line": "2",
+    "headsign": "Samseong · Jamsil",
+    "direction": "Inner circle",
+    "crowding": "moderate",
+    "minutes": 1,
+    "next": [
+     6
+    ]
+   },
+   {
+    "line": "2",
+    "headsign": "Yeoksam · Gangnam",
+    "direction": "Outer circle",
+    "crowding": "moderate",
+    "minutes": 4,
+    "next": [
+     9
+    ]
+   },
+   {
+    "line": "수인분당",
+    "headsign": "Gangnam-gu Office · Wangsimni",
+    "direction": "Northbound",
+    "crowding": "quiet",
+    "minutes": 5,
+    "next": [
+     15
+    ]
+   },
+   {
+    "line": "수인분당",
+    "headsign": "Seonjeongneung · Suwon",
+    "direction": "Southbound",
+    "crowding": "quiet",
+    "minutes": 8,
+    "next": [
+     18
+    ]
+   }
+  ]
+ },
+ {
+  "id": "samseong",
+  "name": "Samseong",
+  "nameKo": "삼성",
+  "code": "Station 219",
+  "lines": [
+   "2"
+  ],
+  "lat": 37.5088,
+  "lng": 127.0631,
+  "exits": [
+   {
+    "number": "1",
+    "lat": 37.509737,
+    "lng": 127.0631,
+    "landmark": ""
+   },
+   {
+    "number": "2",
+    "lat": 37.509628,
+    "lng": 127.064144,
+    "landmark": ""
+   },
+   {
+    "number": "3",
+    "lat": 37.5088,
+    "lng": 127.064872,
+    "landmark": ""
+   },
+   {
+    "number": "4",
+    "lat": 37.508055,
+    "lng": 127.06404,
+    "landmark": "Hyundai Dept. Store"
+   },
+   {
+    "number": "5",
+    "lat": 37.507512,
+    "lng": 127.0631,
+    "landmark": "COEX Mall"
+   },
+   {
+    "number": "6",
+    "lat": 37.508137,
+    "lng": 127.062265,
+    "landmark": "COEX Mall"
+   },
+   {
+    "number": "7",
+    "lat": 37.5088,
+    "lng": 127.061624,
+    "landmark": ""
+   },
+   {
+    "number": "8",
+    "lat": 37.509794,
+    "lng": 127.061847,
+    "landmark": ""
+   }
+  ],
+  "facilities": [
+   "elevator",
+   "restroom",
+   "lockers",
+   "wifi"
+  ],
+  "departures": [
+   {
+    "line": "2",
+    "headsign": "Sports Complex · Jamsil",
+    "direction": "Inner circle",
+    "crowding": "busy",
+    "minutes": 2,
+    "next": [
+     7
+    ]
+   },
+   {
+    "line": "2",
+    "headsign": "Seolleung · Gangnam",
+    "direction": "Outer circle",
+    "crowding": "moderate",
+    "minutes": 3,
+    "next": [
+     8
+    ]
+   }
+  ]
+ },
+ {
+  "id": "jamsil",
+  "name": "Jamsil",
+  "nameKo": "잠실",
+  "code": "Station 216 · 814",
+  "lines": [
+   "2",
+   "8"
+  ],
+  "lat": 37.5133,
+  "lng": 127.1001,
+  "exits": [
+   {
+    "number": "1",
+    "lat": 37.514237,
+    "lng": 127.1001,
+    "landmark": "Lotte World Tower"
+   },
+   {
+    "number": "2",
+    "lat": 37.514314,
+    "lng": 127.100838,
+    "landmark": "Lotte World"
+   },
+   {
+    "number": "3",
+    "lat": 37.514003,
+    "lng": 127.101634,
+    "landmark": ""
+   },
+   {
+    "number": "4",
+    "lat": 37.5133,
+    "lng": 127.101429,
+    "landmark": "Lotte World Mall"
+   },
+   {
+    "number": "5",
+    "lat": 37.512656,
+    "lng": 127.101507,
+    "landmark": ""
+   },
+   {
+    "number": "6",
+    "lat": 37.512489,
+    "lng": 127.100691,
+    "landmark": ""
+   },
+   {
+    "number": "7",
+    "lat": 37.512129,
+    "lng": 127.1001,
+    "landmark": ""
+   },
+   {
+    "number": "8",
+    "lat": 37.512083,
+    "lng": 127.099214,
+    "landmark": ""
+   },
+   {
+    "number": "9",
+    "lat": 37.512773,
+    "lng": 127.098949,
+    "landmark": ""
+   },
+   {
+    "number": "10",
+    "lat": 37.5133,
+    "lng": 127.098476,
+    "landmark": ""
+   },
+   {
+    "number": "11",
+    "lat": 37.513768,
+    "lng": 127.099077,
+    "landmark": ""
+   },
+   {
+    "number": "12",
+    "lat": 37.514314,
+    "lng": 127.099362,
+    "landmark": ""
+   }
+  ],
+  "facilities": [
+   "elevator",
+   "restroom",
+   "lockers",
+   "wifi"
+  ],
+  "departures": [
+   {
+    "line": "2",
+    "headsign": "Seongnae · Gangbyeon",
+    "direction": "Inner circle",
+    "crowding": "busy",
+    "minutes": 1,
+    "next": [
+     5
+    ]
+   },
+   {
+    "line": "2",
+    "headsign": "Sports Complex · Gangnam",
+    "direction": "Outer circle",
+    "crowding": "busy",
+    "minutes": 3,
+    "next": [
+     7
+    ]
+   },
+   {
+    "line": "8",
+    "headsign": "Mongchontoseong · Amsa",
+    "direction": "Northbound",
+    "crowding": "moderate",
+    "minutes": 4,
+    "next": [
+     11
+    ]
+   },
+   {
+    "line": "8",
+    "headsign": "Seokchon · Moran",
+    "direction": "Southbound",
+    "crowding": "quiet",
+    "minutes": 6,
+    "next": [
+     13
+    ]
+   }
+  ]
+ },
+ {
+  "id": "hongdae",
+  "name": "Hongik Univ.",
+  "nameKo": "홍대입구",
+  "code": "Station 239 · A03 · K314",
+  "lines": [
+   "2",
+   "공항철도",
+   "경의중앙"
+  ],
+  "lat": 37.5572,
+  "lng": 126.9245,
+  "exits": [
+   {
+    "number": "1",
+    "lat": 37.558137,
+    "lng": 126.9245,
+    "landmark": ""
+   },
+   {
+    "number": "2",
+    "lat": 37.558097,
+    "lng": 126.92545,
+    "landmark": ""
+   },
+   {
+    "number": "3",
+    "lat": 37.557444,
+    "lng": 126.926246,
+    "landmark": "Gyeongui Line Forest Park"
+   },
+   {
+    "number": "4",
+    "lat": 37.556673,
+    "lng": 126.925651,
+    "landmark": ""
+   },
+   {
+    "number": "5",
+    "lat": 37.555989,
+    "lng": 126.925056,
+    "landmark": ""
+   },
+   {
+    "number": "6",
+    "lat": 37.55632,
+    "lng": 126.924096,
+    "landmark": ""
+   },
+   {
+    "number": "7",
+    "lat": 37.556614,
+    "lng": 126.923221,
+    "landmark": ""
+   },
+   {
+    "number": "8",
+    "lat": 37.557444,
+    "lng": 126.922754,
+    "landmark": "Yeonnam-dong"
+   },
+   {
+    "number": "9",
+    "lat": 37.558007,
+    "lng": 126.923645,
+    "landmark": "Hongdae street"
+   }
+  ],
+  "facilities": [
+   "elevator",
+   "restroom",
+   "lockers",
+   "wifi"
+  ],
+  "departures": [
+   {
+    "line": "2",
+    "headsign": "Sinchon · City Hall",
+    "direction": "Inner circle",
+    "crowding": "busy",
+    "minutes": 2,
+    "next": [
+     6
+    ]
+   },
+   {
+    "line": "2",
+    "headsign": "Hapjeong · Dangsan",
+    "direction": "Outer circle",
+    "crowding": "moderate",
+    "minutes": 4,
+    "next": [
+     9
+    ]
+   },
+   {
+    "line": "공항철도",
+    "headsign": "Incheon Airport",
+    "direction": "Westbound",
+    "crowding": "moderate",
+    "minutes": 7,
+    "next": [
+     19
+    ]
+   },
+   {
+    "line": "공항철도",
+    "headsign": "Gongdeok · Seoul Stn.",
+    "direction": "Eastbound",
+    "crowding": "quiet",
+    "minutes": 5,
+    "next": [
+     17
+    ]
+   }
+  ]
+ },
+ {
+  "id": "seoulstn",
+  "name": "Seoul Station",
+  "nameKo": "서울역",
+  "code": "Station 133 · 426 · A01",
+  "lines": [
+   "1",
+   "4",
+   "공항철도"
+  ],
+  "lat": 37.5547,
+  "lng": 126.9707,
+  "exits": [
+   {
+    "number": "1",
+    "lat": 37.555925,
+    "lng": 126.9707,
+    "landmark": "Seoul Square"
+   },
+   {
+    "number": "2",
+    "lat": 37.556099,
+    "lng": 126.971486,
+    "landmark": "Namdaemun"
+   },
+   {
+    "number": "3",
+    "lat": 37.55593,
+    "lng": 126.972423,
+    "landmark": ""
+   },
+   {
+    "number": "4",
+    "lat": 37.555126,
+    "lng": 126.972354,
+    "landmark": ""
+   },
+   {
+    "number": "5",
+    "lat": 37.554524,
+    "lng": 126.972813,
+    "landmark": ""
+   },
+   {
+    "number": "6",
+    "lat": 37.554087,
+    "lng": 126.972038,
+    "landmark": ""
+   },
+   {
+    "number": "7",
+    "lat": 37.553461,
+    "lng": 126.971836,
+    "landmark": ""
+   },
+   {
+    "number": "8",
+    "lat": 37.552902,
+    "lng": 126.971182,
+    "landmark": ""
+   },
+   {
+    "number": "9",
+    "lat": 37.553352,
+    "lng": 126.970339,
+    "landmark": ""
+   },
+   {
+    "number": "10",
+    "lat": 37.553337,
+    "lng": 126.969451,
+    "landmark": ""
+   },
+   {
+    "number": "11",
+    "lat": 37.554087,
+    "lng": 126.969362,
+    "landmark": ""
+   },
+   {
+    "number": "12",
+    "lat": 37.55454,
+    "lng": 126.968779,
+    "landmark": "KTX station"
+   },
+   {
+    "number": "13",
+    "lat": 37.555268,
+    "lng": 126.968495,
+    "landmark": ""
+   },
+   {
+    "number": "14",
+    "lat": 37.555622,
+    "lng": 126.969408,
+    "landmark": ""
+   },
+   {
+    "number": "15",
+    "lat": 37.556239,
+    "lng": 126.969836,
+    "landmark": ""
+   }
+  ],
+  "facilities": [
+   "elevator",
+   "restroom",
+   "lockers",
+   "wifi"
+  ],
+  "departures": [
+   {
+    "line": "1",
+    "headsign": "City Hall · Jongno",
+    "direction": "Northbound",
+    "crowding": "busy",
+    "minutes": 3,
+    "next": [
+     8
+    ]
+   },
+   {
+    "line": "4",
+    "headsign": "Hoehyeon · Myeongdong",
+    "direction": "Northbound",
+    "crowding": "moderate",
+    "minutes": 2,
+    "next": [
+     7
+    ]
+   },
+   {
+    "line": "4",
+    "headsign": "Sookmyung Women's Univ. · Sadang",
+    "direction": "Southbound",
+    "crowding": "moderate",
+    "minutes": 5,
+    "next": [
+     11
+    ]
+   },
+   {
+    "line": "공항철도",
+    "headsign": "Gongdeok · Incheon Airport",
+    "direction": "Westbound",
+    "crowding": "quiet",
+    "minutes": 6,
+    "next": [
+     18
+    ]
+   }
+  ]
+ },
+ {
+  "id": "myeongdong",
+  "name": "Myeongdong",
+  "nameKo": "명동",
+  "code": "Station 424",
+  "lines": [
+   "4"
+  ],
+  "lat": 37.5609,
+  "lng": 126.9863,
+  "exits": [
+   {
+    "number": "1",
+    "lat": 37.561837,
+    "lng": 126.9863,
+    "landmark": ""
+   },
+   {
+    "number": "2",
+    "lat": 37.561847,
+    "lng": 126.987168,
+    "landmark": ""
+   },
+   {
+    "number": "3",
+    "lat": 37.561334,
+    "lng": 126.987986,
+    "landmark": "N Seoul Tower cable car"
+   },
+   {
+    "number": "4",
+    "lat": 37.560574,
+    "lng": 126.987565,
+    "landmark": ""
+   },
+   {
+    "number": "5",
+    "lat": 37.559858,
+    "lng": 126.987255,
+    "landmark": ""
+   },
+   {
+    "number": "6",
+    "lat": 37.559963,
+    "lng": 126.9863,
+    "landmark": "Myeongdong street"
+   },
+   {
+    "number": "7",
+    "lat": 37.559953,
+    "lng": 126.985432,
+    "landmark": ""
+   },
+   {
+    "number": "8",
+    "lat": 37.560466,
+    "lng": 126.984614,
+    "landmark": "Myeongdong Cathedral"
+   },
+   {
+    "number": "9",
+    "lat": 37.561226,
+    "lng": 126.985035,
+    "landmark": ""
+   },
+   {
+    "number": "10",
+    "lat": 37.561942,
+    "lng": 126.985345,
+    "landmark": ""
+   }
+  ],
+  "facilities": [
+   "elevator",
+   "restroom",
+   "lockers"
+  ],
+  "departures": [
+   {
+    "line": "4",
+    "headsign": "Chungmuro · Dongdaemun",
+    "direction": "Northbound",
+    "crowding": "busy",
+    "minutes": 1,
+    "next": [
+     5
+    ]
+   },
+   {
+    "line": "4",
+    "headsign": "Hoehyeon · Seoul Stn.",
+    "direction": "Southbound",
+    "crowding": "moderate",
+    "minutes": 3,
+    "next": [
+     8
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gyeongbokgung",
+  "name": "Gyeongbokgung",
+  "nameKo": "경복궁",
+  "code": "Station 327",
+  "lines": [
+   "3"
+  ],
+  "lat": 37.5757,
+  "lng": 126.9735,
+  "exits": [
+   {
+    "number": "1",
+    "lat": 37.576637,
+    "lng": 126.9735,
+    "landmark": ""
+   },
+   {
+    "number": "2",
+    "lat": 37.57643,
+    "lng": 126.974655,
+    "landmark": "Seochon village"
+   },
+   {
+    "number": "3",
+    "lat": 37.575387,
+    "lng": 126.975229,
+    "landmark": ""
+   },
+   {
+    "number": "4",
+    "lat": 37.57475,
+    "lng": 126.974077,
+    "landmark": "National Palace Museum"
+   },
+   {
+    "number": "5",
+    "lat": 37.574539,
+    "lng": 126.972795,
+    "landmark": "Gyeongbokgung Palace"
+   },
+   {
+    "number": "6",
+    "lat": 37.575492,
+    "lng": 126.972347,
+    "landmark": ""
+   },
+   {
+    "number": "7",
+    "lat": 37.57643,
+    "lng": 126.972345,
+    "landmark": ""
+   }
+  ],
+  "facilities": [
+   "elevator",
+   "restroom"
+  ],
+  "departures": [
+   {
+    "line": "3",
+    "headsign": "Anguk · Jongno 3-ga",
+    "direction": "Southbound",
+    "crowding": "moderate",
+    "minutes": 2,
+    "next": [
+     9
+    ]
+   },
+   {
+    "line": "3",
+    "headsign": "Dongnimmun · Gupabal",
+    "direction": "Northbound",
+    "crowding": "quiet",
+    "minutes": 5,
+    "next": [
+     12
+    ]
+   }
+  ]
+ },
+ {
+  "id": "yeouido",
+  "name": "Yeouido",
+  "nameKo": "여의도",
+  "code": "Station 526 · 915",
+  "lines": [
+   "5",
+   "9"
+  ],
+  "lat": 37.5216,
+  "lng": 126.9243,
+  "exits": [
+   {
+    "number": "1",
+    "lat": 37.522537,
+    "lng": 126.9243,
+    "landmark": ""
+   },
+   {
+    "number": "2",
+    "lat": 37.522186,
+    "lng": 126.925579,
+    "landmark": ""
+   },
+   {
+    "number": "3",
+    "lat": 37.520897,
+    "lng": 126.925835,
+    "landmark": "IFC Mall"
+   },
+   {
+    "number": "4",
+    "lat": 37.520546,
+    "lng": 126.9243,
+    "landmark": ""
+   },
+   {
+    "number": "5",
+    "lat": 37.520956,
+    "lng": 126.922893,
+    "landmark": "Yeouido Park"
+   },
+   {
+    "number": "6",
+    "lat": 37.522068,
+    "lng": 126.923277,
+    "landmark": ""
+   }
+  ],
+  "facilities": [
+   "elevator",
+   "restroom",
+   "lockers"
+  ],
+  "departures": [
+   {
+    "line": "5",
+    "headsign": "Yeouinaru · Gwanghwamun",
+    "direction": "Northbound",
+    "crowding": "busy",
+    "minutes": 2,
+    "next": [
+     6
+    ]
+   },
+   {
+    "line": "9",
+    "headsign": "Noryangjin · Gangnam",
+    "direction": "Express · Eastbound",
+    "crowding": "busy",
+    "minutes": 3,
+    "next": [
+     10
+    ]
+   },
+   {
+    "line": "9",
+    "headsign": "Gimpo Airport",
+    "direction": "Westbound",
+    "crowding": "moderate",
+    "minutes": 4,
+    "next": [
+     12
+    ]
+   }
+  ]
+ }
+]

@@ -67,7 +67,10 @@ import com.gaja.app.ui.theme.TextPrimary
 import com.gaja.app.ui.theme.TextTertiary
 import kotlinx.coroutines.delay
 
-enum class SearchField { FROM, TO }
+/** What the picked place is for: a trip end, or a saved slot / favourite. */
+enum class SearchField(val hint: String) {
+    FROM("Starting point"), TO("Where to?"), HOME("Search for your home"), WORK("Search for your work"), SAVE("Add a place")
+}
 
 private val suggestions = listOf("코엑스", "경복궁", "명동", "잠실", "홍대", "서울역")
 
@@ -106,7 +109,7 @@ fun SearchScreen(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.weight(1f).focusRequester(focus),
-                placeholder = { Text(if (field == SearchField.TO) "Where to?" else "Starting point") },
+                placeholder = { Text(field.hint) },
                 leadingIcon = { Icon(GajaIcons.Search, null, tint = TextTertiary) },
                 trailingIcon = {
                     if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Accent)

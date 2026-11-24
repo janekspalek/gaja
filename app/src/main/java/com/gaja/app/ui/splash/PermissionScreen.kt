@@ -47,7 +47,7 @@ fun PermissionScreen(onDone: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(32.dp))
-            Text("Routes from where you are", style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+            Text("Routes from where you are", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
             Text(
                 "Gaja uses your location to plan trips from where you stand and to centre the map. It stays on your phone.",

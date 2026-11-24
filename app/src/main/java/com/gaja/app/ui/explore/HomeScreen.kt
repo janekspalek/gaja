@@ -1,7 +1,11 @@
 package com.gaja.app.ui.explore
 
+import com.gaja.app.ui.components.glow
 import androidx.compose.foundation.background
 import com.gaja.app.ui.theme.GajaIcons
+import com.gaja.app.domain.SavedKind
+import com.gaja.app.domain.SavedPlace
+import com.gaja.app.ui.saved.SavedTab
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -11,7 +15,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -57,7 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gaja.app.ui.theme.DisplayFamily
+import com.gaja.app.ui.theme.Numbers
 import com.gaja.app.domain.Departure
 import com.gaja.app.domain.LatLng
 import com.gaja.app.domain.Mode
@@ -108,14 +114,21 @@ fun HomeScreen(
     onPlace: (Place) -> Unit,
     onRecent: (RecentTrip) -> Unit,
     onProfile: () -> Unit,
+    onStation: (String) -> Unit,
+    onOpenSaved: (SavedPlace) -> Unit,
+    onSetSlot: (SavedKind) -> Unit,
+    onAddPlace: () -> Unit,
+    onRename: (SavedPlace, String) -> Unit,
+    onRemove: (SavedPlace) -> Unit,
+    onClearRecents: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(HomeTab.EXPLORE) }
     Column(Modifier.fillMaxSize().background(Background)) {
         Box(Modifier.weight(1f)) {
             when (tab) {
-                HomeTab.EXPLORE -> Explore(state, usingMock, onSearch, onPlace, onProfile)
-                HomeTab.ROUTES -> RecentRoutes(state.recents, onRecent, onSearch)
-                HomeTab.SAVED -> Saved(onPlace)
+                HomeTab.EXPLORE -> Explore(state, usingMock, onSearch, onPlace, onProfile, onStation, onOpenSaved)
+                HomeTab.ROUTES -> RecentRoutes(state.recents, onRecent, onSearch, onClearRecents)
+                HomeTab.SAVED -> SavedTab(state.saved, shortcuts, onOpenSaved, onSetSlot, onAddPlace, onRename, onRemove, onPlace)
             }
         }
         TabBar(tab) { tab = it }
@@ -123,7 +136,10 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Explore(state: JourneyState, usingMock: Boolean, onSearch: () -> Unit, onPlace: (Place) -> Unit, onProfile: () -> Unit) {
+private fun Explore(
+    state: JourneyState, usingMock: Boolean, onSearch: () -> Unit, onPlace: (Place) -> Unit, onProfile: () -> Unit,
+    onStation: (String) -> Unit, onOpenSaved: (SavedPlace) -> Unit,
+) {
     var recenter by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize()) {
         GajaMap(
@@ -137,11 +153,11 @@ private fun Explore(state: JourneyState, usingMock: Boolean, onSearch: () -> Uni
                 SearchBar(onSearch, Modifier.weight(1f))
                 Spacer(Modifier.width(10.dp))
                 Box(
-                    Modifier.size(64.dp).clip(CircleShape).background(Card).border(1.dp, Stroke, CircleShape).clickable(onClick = onProfile),
+                    Modifier.size(54.dp).clip(CircleShape).background(Card).border(1.dp, Stroke, CircleShape).clickable(onClick = onProfile),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(46.dp).clip(CircleShape).background(Accent), contentAlignment = Alignment.Center) {
-                        Text("가", color = OnAccent, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(Accent), contentAlignment = Alignment.Center) {
+                        Text("가", color = OnAccent, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
                     }
                 }
             }
@@ -150,14 +166,17 @@ private fun Explore(state: JourneyState, usingMock: Boolean, onSearch: () -> Uni
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                state.home?.let { h -> ShortcutChip("Home", ImageVector.vectorResource(com.gaja.app.R.drawable.ic_home)) { onOpenSaved(h) } }
+                state.work?.let { w -> ShortcutChip("Work", ImageVector.vectorResource(com.gaja.app.R.drawable.ic_work)) { onOpenSaved(w) } }
                 shortcuts.forEach { p -> ShortcutChip(p.name, GajaIcons.Place) { onPlace(p) } }
             }
         }
         Column(Modifier.align(Alignment.BottomCenter)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.End) {
-                RoundIconButton(GajaIcons.MyLocation, "My location", { recenter++ }, tint = Accent, size = 56.dp)
+            Column(Modifier.align(Alignment.End).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                RoundIconButton(GajaIcons.Layers, "Map layers", {})
+                RoundIconButton(GajaIcons.MyLocation, "My location", { recenter++ }, tint = Accent)
             }
-            NearbySheet(state.nearby, usingMock)
+            NearbySheet(state.nearby, usingMock) { onStation("gangnam") }
         }
     }
 }
@@ -165,20 +184,20 @@ private fun Explore(state: JourneyState, usingMock: Boolean, onSearch: () -> Uni
 @Composable
 private fun SearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.height(64.dp).clip(RoundedCornerShape(24.dp)).background(Card.copy(alpha = 0.96f))
-            .border(1.dp, Stroke, RoundedCornerShape(24.dp)).clickable(onClick = onClick).padding(horizontal = 20.dp),
+        modifier.height(56.dp).clip(RoundedCornerShape(22.dp)).background(Card.copy(alpha = 0.96f))
+            .border(1.dp, Stroke, RoundedCornerShape(22.dp)).clickable(onClick = onClick).padding(start = 14.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        androidx.compose.material3.Icon(GajaIcons.Mark, contentDescription = null, tint = Accent, modifier = Modifier.size(36.dp).offset(x = (-4).dp))
+        androidx.compose.material3.Icon(GajaIcons.Mark, contentDescription = null, tint = Accent, modifier = Modifier.size(30.dp).offset(x = (-2).dp))
         Spacer(Modifier.width(6.dp))
-        Text("Where to?", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
+        Text("Where to?", color = TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, letterSpacing = (-0.3).sp, modifier = Modifier.weight(1f))
         Row(
-            Modifier.clip(RoundedCornerShape(14.dp)).background(Stroke).padding(horizontal = 10.dp, vertical = 6.dp),
+            Modifier.height(31.dp).clip(RoundedCornerShape(16.dp)).background(Stroke).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(GajaIcons.Schedule, null, tint = TextSecondary, modifier = Modifier.size(16.dp))
+            Icon(GajaIcons.Schedule, null, tint = TextSecondary, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Now", color = TextSecondary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text("Now", color = TextSecondary, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -186,35 +205,36 @@ private fun SearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun ShortcutChip(text: String, icon: ImageVector, onClick: () -> Unit) {
     Row(
-        Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(Card.copy(alpha = 0.96f))
-            .border(1.dp, Stroke, RoundedCornerShape(22.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp),
+        Modifier.height(37.dp).clip(RoundedCornerShape(19.dp)).background(Card.copy(alpha = 0.96f))
+            .border(1.dp, Stroke, RoundedCornerShape(19.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = TextSecondary, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(text, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text(text, color = TextPrimary, style = MaterialTheme.typography.labelLarge)
     }
 }
 
 @Composable
-private fun NearbySheet(departures: List<Departure>, usingMock: Boolean) {
+private fun NearbySheet(departures: List<Departure>, usingMock: Boolean, onStation: () -> Unit) {
     var filter by remember { mutableStateOf<Mode?>(null) }
     Column(
         Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Sheet),
     ) {
         SheetHandle(Modifier.align(Alignment.CenterHorizontally))
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onStation)) {
                 Text("Nearby", style = MaterialTheme.typography.headlineMedium)
-                MetaText("Gangnam Station · sample data", color = TextTertiary)
+                MetaText("Gangnam Station · 2 min walk  ›", color = TextTertiary)
             }
-            Row(Modifier.clip(RoundedCornerShape(20.dp)).background(Card).padding(4.dp)) {
+            Row(Modifier.height(35.dp).clip(RoundedCornerShape(12.dp)).background(Card).padding(4.dp)) {
                 listOf(null to "All", Mode.SUBWAY to "Subway", Mode.BUS to "Bus").forEach { (m, label) ->
                     val sel = filter == m
                     Text(
-                        label, color = if (sel) OnAccent else TextSecondary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (sel) Accent else Card)
-                            .clickable { filter = m }.padding(horizontal = 12.dp, vertical = 8.dp),
+                        label, color = if (sel) OnAccent else TextSecondary, style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.fillMaxHeight().then(if (sel) Modifier.glow(Accent, radius = 8.dp, cornerRadius = 9.dp, alpha = 0.35f) else Modifier)
+                            .clip(RoundedCornerShape(9.dp)).background(if (sel) Accent else Card)
+                            .clickable { filter = m }.wrapContentHeight().padding(horizontal = 12.dp),
                     )
                 }
             }
@@ -223,19 +243,25 @@ private fun NearbySheet(departures: List<Departure>, usingMock: Boolean) {
         LazyColumn {
             items(departures.filter { filter == null || it.line.mode == filter }) { d ->
                 HorizontalDivider(color = Stroke)
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LineChip(d.line, size = 34.dp)
-                    Spacer(Modifier.width(14.dp))
+                Row(Modifier.fillMaxWidth().height(57.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LineChip(d.line, size = 23.dp, wide = true)
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(d.headsign, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        MetaText(d.detail, color = TextTertiary)
+                        Spacer(Modifier.height(2.dp))
+                        MetaText(d.detail, color = TextTertiary, style = MaterialTheme.typography.bodySmall)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(buildAnnotatedString {
-                            withStyle(SpanStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = DisplayFamily)) { append("${d.minutes}") }
-                            withStyle(SpanStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold)) { append(" min") }
-                        }, color = Accent)
-                        MetaText("then " + d.nextMinutes.joinToString(" · ") + " min", color = TextTertiary)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(buildAnnotatedString {
+                                withStyle(Numbers.List.toSpanStyle()) { append("${d.minutes}") }
+                                withStyle(Numbers.ListUnit.toSpanStyle()) { append(" min") }
+                            }, color = Accent)
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        MetaText("then " + d.nextMinutes.joinToString(" · ") + " min", color = TextTertiary, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -254,9 +280,9 @@ private fun TabBar(selected: HomeTab, onSelect: (HomeTab) -> Unit) {
                     Modifier.weight(1f).clickable { onSelect(t) }.padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(t.icon, null, tint = if (sel) Accent else TextTertiary)
+                    Icon(t.icon, null, tint = if (sel) Accent else TextTertiary, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.height(2.dp))
-                    Text(t.label, color = if (sel) TextPrimary else TextTertiary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(t.label, color = if (sel) TextPrimary else TextTertiary, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -264,9 +290,12 @@ private fun TabBar(selected: HomeTab, onSelect: (HomeTab) -> Unit) {
 }
 
 @Composable
-private fun RecentRoutes(recents: List<RecentTrip>, onRecent: (RecentTrip) -> Unit, onSearch: () -> Unit) {
+private fun RecentRoutes(recents: List<RecentTrip>, onRecent: (RecentTrip) -> Unit, onSearch: () -> Unit, onClear: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Text("Routes", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(20.dp))
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Routes", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).padding(vertical = 20.dp))
+            if (recents.isNotEmpty()) androidx.compose.material3.TextButton(onClear) { Text("Clear", color = TextTertiary) }
+        }
         if (recents.isEmpty()) {
             EmptyState(Icons.Rounded.History, "No recent routes", "Trips you plan show up here so you can run them again.",
                 Modifier.fillMaxWidth()) { com.gaja.app.ui.components.PrimaryButton("Plan a trip", onSearch) }
@@ -283,26 +312,6 @@ private fun RecentRoutes(recents: List<RecentTrip>, onRecent: (RecentTrip) -> Un
                         Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = TextTertiary)
                     }
                     HorizontalDivider(color = Stroke, modifier = Modifier.padding(horizontal = 20.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Saved(onPlace: (Place) -> Unit) {
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Text("Saved", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(20.dp))
-        // TODO(milestone: saved places): Home / Work and favourites in DataStore.
-        MetaText("Saving your own places is coming soon. Popular places:", modifier = Modifier.padding(horizontal = 20.dp), color = TextTertiary)
-        Spacer(Modifier.height(8.dp))
-        shortcuts.forEach { p ->
-            ClickableRow({ onPlace(p) }) {
-                Icon(GajaIcons.Place, null, tint = Accent)
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(p.name, style = MaterialTheme.typography.titleMedium)
-                    MetaText(p.address, color = TextTertiary)
                 }
             }
         }

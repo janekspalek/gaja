@@ -39,13 +39,13 @@ fun AboutScreen(usingMock: Boolean, mapboxConfigured: Boolean, onBack: () -> Uni
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackButton(onBack)
             Spacer(Modifier.width(16.dp))
-            Text("About", style = MaterialTheme.typography.headlineMedium)
+            Text("About", style = MaterialTheme.typography.titleLarge)
         }
         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             GajaLogo(64)
             Spacer(Modifier.width(16.dp))
             Column {
-                Text("Gaja", style = MaterialTheme.typography.headlineMedium)
+                Text("Gaja", style = MaterialTheme.typography.titleLarge)
                 MetaText("Version ${BuildConfig.VERSION_NAME} · Seoul subway and buses", color = TextTertiary)
             }
         }
