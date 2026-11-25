@@ -29,6 +29,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.gaja.app.domain.SavedKind
@@ -169,7 +170,7 @@ fun GajaNavHost(container: AppContainer) {
             if (route == null || dest == null) {
                 LaunchedEffect(Unit) { nav.popBackStack() }
             } else {
-                TripScreen(route, dest, onEnd = { nav.popBackStack(Dest.HOME, inclusive = false) })
+                TripScreen(route, dest, remember { container.location.updates() }, onEnd = { nav.popBackStack(Dest.HOME, inclusive = false) })
             }
         }
 

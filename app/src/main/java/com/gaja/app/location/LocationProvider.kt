@@ -9,6 +9,14 @@ import com.gaja.app.domain.LatLng
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import android.os.Looper
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
@@ -44,6 +52,25 @@ class LocationProvider(private val context: Context) {
                     .addOnFailureListener { cont.resume(null) }
                 cont.invokeOnCancellation { cts.cancel() }
             }
+        }
+    }
+
+    /** Continuous high-accuracy fixes while collected; empty without permission. */
+    @SuppressLint("MissingPermission")
+    fun updates(intervalMillis: Long = 4_000): Flow<LatLng> {
+        if (!hasPermission()) return emptyFlow()
+        return callbackFlow {
+            val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMillis)
+                .setMinUpdateIntervalMillis(intervalMillis / 2)
+                .build()
+            val callback = object : LocationCallback() {
+                override fun onLocationResult(result: LocationResult) {
+                    result.lastLocation?.let { trySend(LatLng(it.latitude, it.longitude)) }
+                }
+            }
+            client.requestLocationUpdates(request, callback, Looper.getMainLooper())
+                .addOnFailureListener { close() }
+            awaitClose { client.removeLocationUpdates(callback) }
         }
     }
 }
