@@ -1,6 +1,7 @@
 package com.gaja.app.data.remote
 
 import com.gaja.app.data.PathParser
+import com.gaja.app.data.PlaceNames
 import com.gaja.app.domain.Departure
 import com.gaja.app.domain.Geo
 import com.gaja.app.domain.LatLng
@@ -69,7 +70,10 @@ data class NearbyBuses(val stops: List<BusStop>, val departures: List<Departure>
  * Live bus arrivals. Responses are cached briefly: the development key allows 1,000 calls a day
  * per operation, and a stop display only changes every few tens of seconds anyway.
  */
-class LiveBusRepository(private val api: SeoulBusLiveApi, private val apiKey: String, private val json: Json) {
+class LiveBusRepository(
+    private val api: SeoulBusLiveApi, private val apiKey: String, private val json: Json,
+    private val names: Lazy<PlaceNames> = lazyOf(PlaceNames.EMPTY),
+) {
 
     private class Cached<T>(val at: Long, val value: T)
 
@@ -126,7 +130,7 @@ class LiveBusRepository(private val api: SeoulBusLiveApi, private val apiKey: St
         val stops = withContext(Dispatchers.IO) {
             items(api.stopsNear(at.lng, at.lat, radius, apiKey).string()).mapNotNull {
                 val ars = it.str("arsId").takeIf { a -> a.isNotBlank() && a != "0" } ?: return@mapNotNull null
-                BusStop(it.str("stationId"), ars, it.str("stationNm"),
+                BusStop(it.str("stationId"), ars, names.value.english(it.str("stationNm")),
                     LatLng(it.str("gpsY").toDoubleOrNull() ?: return@mapNotNull null, it.str("gpsX").toDoubleOrNull() ?: return@mapNotNull null),
                     it.str("dist").toDoubleOrNull()?.toInt() ?: 0)
             }.sortedBy { it.distanceMeters }
@@ -151,7 +155,7 @@ class LiveBusRepository(private val api: SeoulBusLiveApi, private val apiKey: St
         val minutes = arrivalMinutes(it.str("arrmsg1")) ?: return null
         val name = it.str("rtNm").ifBlank { return null }
         val line = PathParser.lineOf(name, it.str("busRouteId"))
-        val toward = it.str("adirection").ifBlank { it.str("nxtStn") }
+        val toward = names.value.english(it.str("adirection").ifBlank { it.str("nxtStn") })
         val crowd = when (it.str("congestion1")) { "3" -> "Seats free"; "4" -> "Standing room"; "5", "6" -> "Crowded"; else -> null }
         return Departure(
             line, if (toward.isBlank()) stop.name else "toward $toward",
@@ -195,7 +199,7 @@ class LiveBusRepository(private val api: SeoulBusLiveApi, private val apiKey: St
             return null
         }
 
-        fun create(json: Json, apiKey: String, debug: Boolean): LiveBusRepository {
+        fun create(json: Json, apiKey: String, debug: Boolean, names: Lazy<PlaceNames>): LiveBusRepository {
             val client = OkHttpClient.Builder().apply {
                 if (debug) addInterceptor(HttpLoggingInterceptor().apply {
                     level = HttpLoggingInterceptor.Level.BASIC
@@ -205,7 +209,7 @@ class LiveBusRepository(private val api: SeoulBusLiveApi, private val apiKey: St
             val api = Retrofit.Builder().baseUrl("http://ws.bus.go.kr/api/rest/").client(client)
                 .addConverterFactory(json.asConverterFactory("application/json".toMediaType())).build()
                 .create(SeoulBusLiveApi::class.java)
-            return LiveBusRepository(api, apiKey, json)
+            return LiveBusRepository(api, apiKey, json, names)
         }
     }
 }

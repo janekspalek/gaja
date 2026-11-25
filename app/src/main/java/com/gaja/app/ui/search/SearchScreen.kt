@@ -174,7 +174,8 @@ private fun PlaceRow(place: Place, icon: androidx.compose.ui.graphics.vector.Ima
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(place.name, style = MaterialTheme.typography.titleMedium)
-            if (place.address.isNotBlank()) MetaText(place.address, color = TextTertiary)
+            val sub = listOfNotNull(place.local, place.address.takeIf { it.isNotBlank() }).joinToString(" · ")
+            if (sub.isNotEmpty()) MetaText(sub, color = TextTertiary)
         }
     }
     HorizontalDivider(color = Stroke, modifier = Modifier.padding(start = 76.dp, end = 20.dp))

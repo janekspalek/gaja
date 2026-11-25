@@ -145,13 +145,17 @@ private fun LegRow(leg: Leg, onStation: (com.gaja.app.domain.Stop) -> Unit) {
         Column(Modifier.weight(1f).padding(bottom = 20.dp)) {
             if (leg.mode == Mode.WALK) {
                 Text("Walk to ${leg.to.name}", style = MaterialTheme.typography.titleMedium)
-                MetaText("${leg.minutes} min · ${meters(leg.distanceMeters)}", color = TextTertiary)
+                MetaText(listOfNotNull("${leg.minutes} min", meters(leg.distanceMeters), leg.to.local).joinToString(" · "), color = TextTertiary)
             } else {
                 val stationLink = if (leg.mode == Mode.SUBWAY) Modifier.clickable { onStation(leg.from) } else Modifier
                 Row(stationLink, verticalAlignment = Alignment.CenterVertically) {
                     LineChip(leg.line!!, size = 26.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text("Board at ${leg.from.name}", style = MaterialTheme.typography.titleMedium)
+                    Column(Modifier.weight(1f, fill = false)) {
+                        Text("Board at ${leg.from.name}", style = MaterialTheme.typography.titleMedium)
+                        // The Korean name, as on the stop's sign.
+                        leg.from.local?.let { MetaText(it, color = TextSecondary) }
+                    }
                     if (leg.mode == Mode.SUBWAY) Icon(GajaIcons.ChevronRight, "Station info", tint = TextTertiary, modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.height(4.dp))
@@ -167,6 +171,7 @@ private fun LegRow(leg: Leg, onStation: (com.gaja.app.domain.Stop) -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text("Get off at ${leg.to.name}", color = Accent, fontWeight = FontWeight.SemiBold,
                     modifier = if (leg.mode == Mode.SUBWAY) Modifier.clickable { onStation(leg.to) } else Modifier)
+                leg.to.local?.let { MetaText(it, color = TextSecondary) }
             }
         }
     }

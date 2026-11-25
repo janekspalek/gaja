@@ -28,7 +28,7 @@ class FareTest {
 
     @Test fun parserCleansLabels() {
         assertEquals("P9601", PathParser.lineOf("P9601퇴양주", "233000372").label)
-        assertEquals("강남01", PathParser.lineOf("강남01").label)
+        assertEquals("Gangnam 01", PathParser.lineOf("강남01").label) // village bus, romanized
         assertEquals(Mode.SUBWAY, PathParser.lineOf("2호선").mode)
     }
 

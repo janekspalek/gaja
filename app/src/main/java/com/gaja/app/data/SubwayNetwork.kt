@@ -4,6 +4,7 @@ import com.gaja.app.domain.Geo
 import com.gaja.app.domain.LatLng
 import com.gaja.app.domain.Leg
 import com.gaja.app.domain.Mode
+import com.gaja.app.domain.Place
 import com.gaja.app.domain.Route
 import com.gaja.app.domain.Stop
 import kotlinx.serialization.Serializable
@@ -19,7 +20,7 @@ import kotlinx.serialization.json.Json
 class SubwayNetwork(private val data: Data) {
 
     @Serializable
-    data class StationDto(val name: String, val line: String, val lat: Double, val lng: Double)
+    data class StationDto(val name: String, val line: String, val lat: Double, val lng: Double, val en: String? = null)
 
     @Serializable
     data class Data(val stations: Map<String, StationDto>, val chains: Map<String, List<List<String>>>)
@@ -34,6 +35,41 @@ class SubwayNetwork(private val data: Data) {
             }
         }
         adj
+    }
+
+    /** Korean station name → official English name. */
+    val englishNames: Map<String, String> by lazy {
+        data.stations.values.mapNotNull { s -> s.en?.let { bareName(s.name) to it } }.toMap()
+    }
+
+    /**
+     * Stations whose English name matches [query] ("gangnam", "hongik", "seoul stat"), one place per
+     * station however many lines stop there, best matches first.
+     */
+    fun searchEnglish(query: String, limit: Int = 4): List<Place> {
+        val q = norm(query)
+        if (q.length < 2) return emptyList()
+        return data.stations.entries.filter { it.value.en != null }
+            .groupBy { it.value.en!! }
+            .mapNotNull { (en, list) ->
+                val n = norm(en)
+                val rank = when {
+                    n == q || n == q.removeSuffix("station") -> 0
+                    n.startsWith(q) -> 1
+                    en.split(' ', '-').any { norm(it).startsWith(q) } -> 2
+                    q.length >= 4 && q in n -> 3
+                    else -> return@mapNotNull null
+                }
+                Triple(rank, en, list)
+            }
+            .sortedWith(compareBy({ it.first }, { it.second.length }))
+            .take(limit)
+            .map { (_, en, list) ->
+                val s = list.first().value
+                val lines = list.map { it.value.line }.distinct().joinToString(" · ") { PathParser.lineOf(lineQuery(it)).label.let { l -> if (l.length <= 2) "Line $l" else l } }
+                Place("station:$en", if (en.endsWith("Station")) en else "$en Station", lines,
+                    LatLng(s.lat, s.lng), local = bareName(s.name) + "역")
+            }
     }
 
     fun fill(routes: List<Route>): List<Route> = routes.map { r -> r.copy(legs = r.legs.map(::fill)) }
@@ -84,6 +120,9 @@ class SubwayNetwork(private val data: Data) {
     companion object {
         /** "양재(서초구청)역" and "양재" name the same station. */
         private fun bareName(name: String) = name.replace(Regex("\\(.*?\\)"), "").trim().removeSuffix("역")
+        private fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+        /** The routing API's name for a line key, so [PathParser.lineOf] gives its label. */
+        private fun lineQuery(key: String) = if (key.length == 1) "${key}호선" else "${key}선"
 
         fun load(text: String, json: Json) = SubwayNetwork(json.decodeFromString(Data.serializer(), text))
     }

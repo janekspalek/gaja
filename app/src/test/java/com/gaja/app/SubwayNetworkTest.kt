@@ -87,6 +87,20 @@ class SubwayNetworkTest {
         assertEquals(listOf("판교", "성남", "이매"), names(leg("경강선", "", "판교역", "", "이매역")))
     }
 
+    @Test fun searchesStationsInEnglish() {
+        val gangnam = net.searchEnglish("gangnam")
+        assertEquals("Gangnam Station", gangnam.first().name)
+        assertEquals("Line 2 · Shinbundang", gangnam.first().address)
+        assertEquals("강남역", gangnam.first().local)
+        assertEquals("Seoul Station", net.searchEnglish("Seoul Station").first().name)
+        assertEquals("Hongik Univ. Station", net.searchEnglish("hongik").first().name)
+    }
+
+    @Test fun englishNamesForTranslation() {
+        assertEquals("City Hall", net.englishNames["시청"])
+        assertEquals("Euljiro 1-ga", net.englishNames["을지로입구"])
+    }
+
     @Test fun sillimLineIsSubway() = assertEquals(Mode.SUBWAY, PathParser.lineOf("신림선").mode)
 
     @Test fun oldLineNamesAreSubway() {

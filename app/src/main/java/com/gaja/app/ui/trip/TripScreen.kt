@@ -239,16 +239,18 @@ private fun InstructionCard(sim: TripSimulation, step: Int, destination: Place, 
     val leg = sim.leg(step)
     val cur = sim.steps[step]
     val arrived = sim.isArrived(step)
+    // The Korean name of where to go leads the subtitle, to match the signs.
+    fun withKorean(local: String?, text: String) = listOfNotNull(local, text).joinToString(" · ")
     val (badge, kicker, title, sub) = when {
-        arrived -> Quad(Accent, "Trip complete", "You've arrived", destination.name)
-        leg.mode == Mode.WALK -> Quad(Stroke, "Walk · ${leg.minutes} min", "Walk to ${leg.to.name}", meters(leg.distanceMeters))
+        arrived -> Quad(Accent, "Trip complete", "You've arrived", withKorean(destination.local, destination.name))
+        leg.mode == Mode.WALK -> Quad(Stroke, "Walk · ${leg.minutes} min", "Walk to ${leg.to.name}", withKorean(leg.to.local, meters(leg.distanceMeters)))
         !leg.stopsKnown -> Quad(leg.color(), "${lineName(leg)} · ride ${leg.minutes} min", "Get off at ${leg.to.name}",
-            "We'll buzz you when it's close")
+            withKorean(leg.to.local, "We'll buzz you when it's close"))
         else -> {
             val left = leg.stopCount - cur.stopIndex
             val next = leg.stops.getOrNull(cur.stopIndex + 1)?.name
             Quad(leg.color(), "${lineName(leg)} · $left stop${if (left == 1) "" else "s"} to go",
-                "Get off at ${leg.to.name}", if (left == 1) "Next stop — get ready" else "Next: $next")
+                "Get off at ${leg.to.name}", withKorean(leg.to.local, if (left == 1) "Next stop — get ready" else "Next: $next"))
         }
     }
     Row(

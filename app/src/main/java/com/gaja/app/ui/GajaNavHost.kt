@@ -74,7 +74,7 @@ fun GajaNavHost(container: AppContainer) {
     /** Opens the Station screen for a stop on a route, if we have details for it. */
     fun openStationFor(stop: Stop) {
         scope.launch {
-            val st = container.stations.near(stop.location, stop.name)
+            val st = container.stations.near(stop.location, stop.local ?: stop.name)
             if (st != null) nav.navigate(Dest.station(st.id))
             else Toast.makeText(context, "No station details for ${stop.name} yet", Toast.LENGTH_SHORT).show()
         }

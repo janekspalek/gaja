@@ -400,7 +400,11 @@ private fun nearbySubtitle(state: JourneyState): String {
         return if (min <= 30) "$min min walk" else "%.1f km away".format(d / 1000.0)
     }
     val chevron = if (state.nearbyStation != null) "  ›" else ""
-    state.nearbyStop?.let { return "${it.name} stop · ${walk(it.distanceMeters.toDouble())}$chevron" }
+    state.nearbyStop?.let {
+        // Stops named after a station read fine without "stop": "City Hall Station · 2 min walk".
+        val name = if (it.name.endsWith("Station")) it.name else "${it.name} stop"
+        return "$name · ${walk(it.distanceMeters.toDouble())}$chevron"
+    }
     val st = state.nearbyStation ?: return ""
     val name = if (st.name.endsWith("Station")) st.name else "${st.name} Station"
     return "$name · ${walk(state.nearbyDistanceMeters ?: 0.0)}$chevron"

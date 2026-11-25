@@ -12,9 +12,12 @@ data class Place(
     val name: String,
     val address: String = "",
     val location: LatLng,
+    /** The Korean name when [name] is a translation, to match signs. */
+    val local: String? = null,
 )
 
-data class Stop(val name: String, val location: LatLng)
+/** [local] is the Korean name when [name] is a translation. */
+data class Stop(val name: String, val location: LatLng, val local: String? = null)
 
 @Serializable
 enum class Mode { WALK, SUBWAY, BUS }

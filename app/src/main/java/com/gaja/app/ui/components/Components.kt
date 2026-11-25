@@ -76,7 +76,7 @@ fun Line.color(): Color = when (mode) {
 
 /**
  * Line badge as in the designs: subway lines are round ("2") or, in departure lists, a short
- * pill ([wide]); named subway lines are pills ("신분당"); buses are rounded rectangles ("146").
+ * pill ([wide]); named subway lines are pills ("Shinbundang"); buses are rounded rectangles ("146").
  */
 @Composable
 fun LineChip(line: Line, modifier: Modifier = Modifier, size: Dp = 24.dp, wide: Boolean = false) {

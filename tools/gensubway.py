@@ -160,6 +160,35 @@ for line, specs in KORAIL.items():
                 chain.append(tok)
         chains.setdefault(line, []).append(chain)
 
+# Official English names (영문역사명), matched by bare Korean name so Seoul Metro's stations get
+# theirs too. Lines outside the capital area are skipped: their names can clash (시청 in Busan).
+NON_CAPITAL = ("S26", "L26", "I26", "S27", "I27", "S29", "S30", "L48")
+def bare(name):
+    n = short(name)
+    return n[:-1] if n.endswith("역") and len(n) > 2 else n
+EN_FIXES = {  # missing (renamed stations) or misspelt in the file
+    "당고개": "Danggogae", "뚝섬유원지": "Ttukseom Resort", "한대앞": "Hanyang Univ. at Ansan",
+    "북한산우이": "Bukhansan Ui", "서울": "Seoul Station", "서울지방병무청": "Seoul Regional Military Manpower Office",
+}
+def clean_en(en):
+    en = re.sub(r"\s+", " ", str(en)).strip().replace("\u2018", "'").replace("\u2019", "'")
+    en = re.sub(r"\s+(Station|Stn\.?)$", "", en, flags=re.I)
+    en = re.sub(r"(\d)\(\w+\)ga\b", r"\1-ga", en)       # "Euljiro 1(il)ga" -> "Euljiro 1-ga"
+    en = re.sub(r"\s*\(.*?\)\s*", " ", en).strip()      # drop subtitles: "Ichon (National Museum…)"
+    en = re.sub(r"([a-z])([A-Z])", r"\1 \2", en)         # "PyeongtaekJije" -> "Pyeongtaek Jije"
+    return en[:1].upper() + en[1:]
+english = {}
+for r in rows[1:]:
+    en = r[col["영문역사명"]]
+    if en and not str(r[col["노선번호"]]).startswith(NON_CAPITAL):
+        english.setdefault(bare(r[col["역사명"]]), clean_en(en))
+english.update(EN_FIXES)
+missing = sorted({v["name"] for v in stations.values() if bare(v["name"]) not in english})
+for v in stations.values():
+    if bare(v["name"]) in english:
+        v["en"] = english[bare(v["name"])]
+print("no English name:", missing)
+
 for line, cs in chains.items():
     for c in cs:
         for code in c:
