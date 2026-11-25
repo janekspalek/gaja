@@ -124,6 +124,8 @@ data class Departure(
     val detail: String,
     val minutes: Int,
     val nextMinutes: List<Int>,
+    /** From a live feed (stop displays), not sample data. */
+    val live: Boolean = false,
 )
 
 sealed interface TransitError {
@@ -200,13 +202,3 @@ data class Ride(
     val lines: List<RideLine>,
 )
 
-/**
- * Minutes until the first vehicle of [route] leaves (sample: the routing API has no live data).
- * Uses the Nearby board when it has the same line, otherwise a stable 2–7 minute guess.
- */
-fun sampleWaitMinutes(route: Route, nearby: List<Departure>): Int? {
-    val first = route.transitLegs.firstOrNull() ?: return null
-    val line = first.line ?: return null
-    nearby.firstOrNull { it.line.key == line.key }?.let { return it.minutes.coerceAtLeast(1) }
-    return Math.floorMod((line.key + first.from.name).hashCode(), 6) + 2
-}

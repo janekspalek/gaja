@@ -54,6 +54,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -133,12 +134,13 @@ fun HomeScreen(
     onRemove: (SavedPlace) -> Unit,
     onClearRecents: () -> Unit,
     onClearRides: () -> Unit,
+    onRefreshNearby: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(HomeTab.EXPLORE) }
     Column(Modifier.fillMaxSize().background(Background)) {
         Box(Modifier.weight(1f)) {
             when (tab) {
-                HomeTab.EXPLORE -> Explore(state, usingMock, onSearch, onPlace, onProfile, onStation, onOpenSaved, onSetSlot)
+                HomeTab.EXPLORE -> Explore(state, usingMock, onSearch, onPlace, onProfile, onStation, onOpenSaved, onSetSlot, onRefreshNearby)
                 HomeTab.ROUTES -> RecentRoutes(state.recents, onRecent, onSearch, onClearRecents)
                 HomeTab.TICKETS -> com.gaja.app.ui.tickets.TicketsTab(state.rides, onSearch, onClearRides)
                 HomeTab.SAVED -> SavedTab(state.saved, shortcuts, onOpenSaved, onSetSlot, onAddPlace, onRename, onRemove, onPlace)
@@ -152,8 +154,11 @@ fun HomeScreen(
 private fun Explore(
     state: JourneyState, usingMock: Boolean, onSearch: () -> Unit, onPlace: (Place) -> Unit, onProfile: () -> Unit,
     onStation: (String) -> Unit, onOpenSaved: (SavedPlace) -> Unit, onSetSlot: (SavedKind) -> Unit,
+    onRefreshNearby: () -> Unit,
 ) {
     var recenter by remember { mutableIntStateOf(0) }
+    // Refresh live arrivals once a minute while Explore is on screen.
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); onRefreshNearby() } }
     val sheet = rememberGajaSheetState(initialStop = 1)
     val map = rememberMapController()
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -207,13 +212,13 @@ private fun Explore(
                     .graphicsLayer { alpha = fadeAbove(sheet.heightPx, midPx, topPx) },
                 verticalAlignment = Alignment.Bottom,
             ) {
-                Box(Modifier.weight(1f)) { if (state.nearby.isNotEmpty()) LivePill(liveVehicleCount(state.nearby)) }
+                Box(Modifier.weight(1f)) { if (state.nearby.any { it.live }) LivePill(liveVehicleCount(state.nearby)) }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     ZoomControls(map)
                     RoundIconButton(GajaIcons.MyLocation, "My location", { recenter++ }, tint = Accent)
                 }
             }
-            NearbySheet(sheet, stops, state.nearby, nearbySubtitle(state)) { state.nearbyStation?.let { onStation(it.id) } }
+            NearbySheet(sheet, stops, state.nearby, nearbySubtitle(state), linked = state.nearbyStation != null) { state.nearbyStation?.let { onStation(it.id) } }
         }
     }
 }
@@ -257,11 +262,14 @@ private fun ShortcutChip(text: String, icon: ImageVector, trailing: String? = nu
 }
 
 @Composable
-private fun NearbySheet(sheet: GajaSheetState, stops: List<androidx.compose.ui.unit.Dp>, departures: List<Departure>, subtitle: String, onStation: () -> Unit) {
+private fun NearbySheet(
+    sheet: GajaSheetState, stops: List<androidx.compose.ui.unit.Dp>, departures: List<Departure>, subtitle: String,
+    linked: Boolean, onStation: () -> Unit,
+) {
     var filter by remember { mutableStateOf<Mode?>(null) }
     GajaSheet(sheet, stops) {
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onStation)) {
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(enabled = linked, onClick = onStation)) {
                 Text("Nearby", style = MaterialTheme.typography.headlineMedium)
                 MetaText(subtitle, color = TextTertiary)
             }
@@ -291,15 +299,23 @@ private fun NearbySheet(sheet: GajaSheetState, stops: List<androidx.compose.ui.u
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
+                            // The live mark only for real stop-display times, never for sample data.
+                            if (d.live) {
+                                Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                            }
                             Text(buildAnnotatedString {
-                                withStyle(Numbers.List.toSpanStyle()) { append("${d.minutes}") }
-                                withStyle(Numbers.ListUnit.toSpanStyle()) { append(" min") }
-                            }, color = Accent)
+                                if (d.minutes == 0) withStyle(Numbers.ListUnit.toSpanStyle()) { append("Now") }
+                                else {
+                                    withStyle(Numbers.List.toSpanStyle()) { append("${d.minutes}") }
+                                    withStyle(Numbers.ListUnit.toSpanStyle()) { append(" min") }
+                                }
+                            }, color = if (d.live) Accent else TextSecondary)
                         }
-                        Spacer(Modifier.height(2.dp))
-                        MetaText("then " + d.nextMinutes.joinToString(" · ") + " min", color = TextTertiary, style = MaterialTheme.typography.bodySmall)
+                        if (d.nextMinutes.isNotEmpty()) {
+                            Spacer(Modifier.height(2.dp))
+                            MetaText("then " + d.nextMinutes.joinToString(" · ") + " min", color = TextTertiary, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
@@ -358,7 +374,7 @@ private fun RecentRoutes(recents: List<RecentTrip>, onRecent: (RecentTrip) -> Un
 
 /** Vehicles due within 15 minutes on the Nearby board (sample data). */
 private fun liveVehicleCount(departures: List<Departure>) =
-    departures.sumOf { d -> (listOf(d.minutes) + d.nextMinutes).count { it <= 15 } }
+    departures.filter { it.live }.sumOf { d -> (listOf(d.minutes) + d.nextMinutes).count { it <= 15 } }
 
 @Composable
 private fun LivePill(count: Int) {
@@ -373,15 +389,21 @@ private fun LivePill(count: Int) {
     }
 }
 
-/** "Gangnam Station · 2 min walk  ›", or the distance when the closest sample station is far away. */
+/**
+ * "서울광장 stop · 2 min walk" for the closest live bus stop, else "Gangnam Station · 2 min walk  ›"
+ * (or the distance when the closest sample station is far away). The chevron marks a station link.
+ */
 private fun nearbySubtitle(state: JourneyState): String {
-    val st = state.nearbyStation ?: return ""
-    val d = state.nearbyDistanceMeters ?: 0.0
-    val name = if (st.name.endsWith("Station")) st.name else "${st.name} Station"
     // Streets are rarely straight: assume 30% detour at 80 m a minute.
-    val walk = kotlin.math.ceil(d * 1.3 / 80.0).toInt().coerceAtLeast(1)
-    val where = if (walk <= 30) "$walk min walk" else "%.1f km away".format(d / 1000.0)
-    return "$name · $where  ›"
+    fun walk(d: Double): String {
+        val min = kotlin.math.ceil(d * 1.3 / 80.0).toInt().coerceAtLeast(1)
+        return if (min <= 30) "$min min walk" else "%.1f km away".format(d / 1000.0)
+    }
+    val chevron = if (state.nearbyStation != null) "  ›" else ""
+    state.nearbyStop?.let { return "${it.name} stop · ${walk(it.distanceMeters.toDouble())}$chevron" }
+    val st = state.nearbyStation ?: return ""
+    val name = if (st.name.endsWith("Station")) st.name else "${st.name} Station"
+    return "$name · ${walk(state.nearbyDistanceMeters ?: 0.0)}$chevron"
 }
 
 /** Shown when the location fix is outside Seoul: trips then start at Seoul City Hall. */

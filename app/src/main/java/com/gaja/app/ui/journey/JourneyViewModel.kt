@@ -11,7 +11,6 @@ import com.gaja.app.domain.Place
 import com.gaja.app.domain.Route
 import com.gaja.app.domain.Ride
 import com.gaja.app.domain.RideLine
-import com.gaja.app.domain.sampleWaitMinutes
 import com.gaja.app.domain.RoutePreference
 import com.gaja.app.domain.TransitError
 import com.gaja.app.domain.TransitException
@@ -53,11 +52,15 @@ data class JourneyState(
     val homeMinutes: Int? = null,
     val workMinutes: Int? = null,
     val rides: List<Ride> = emptyList(),
-    /** Station the Nearby panel shows: the sample station closest to the user. */
+    /** Sample station the Nearby panel links to: within walking distance when live data is on. */
     val nearbyStation: com.gaja.app.domain.Station? = null,
     val nearbyDistanceMeters: Double? = null,
+    /** Closest bus stop with live arrivals, when the live feed answered. */
+    val nearbyStop: com.gaja.app.data.remote.BusStop? = null,
+    /** Live minutes until each route's first bus reaches its stop, by route id (Seoul buses only). */
+    val liveWaits: Map<String, Int> = emptyMap(),
 ) {
-    fun waitMinutes(route: Route): Int? = sampleWaitMinutes(route, nearby)
+    fun waitMinutes(route: Route): Int? = liveWaits[route.id]
 
     val home: SavedPlace? get() = saved.firstOrNull { it.kind == SavedKind.HOME }
     val work: SavedPlace? get() = saved.firstOrNull { it.kind == SavedKind.WORK }
@@ -85,6 +88,7 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
     private var commuteJob: Job? = null
     private var commuteKey: Any? = null
     private var nearbyJob: Job? = null
+    private var waitsJob: Job? = null
 
     val usingMock get() = container.usingMock
 
@@ -161,18 +165,47 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
     // ---- Nearby ----
-    /** Points the Nearby panel at the closest station and loads its departures (sample data). */
-    private fun refreshNearby() {
+    /**
+     * Fills the Nearby panel: live arrivals at the closest bus stops, plus sample train times for a
+     * sample station within walking distance. Without the live feed (mock mode, offline, quota
+     * used up) it falls back to the closest sample station's board. Explore calls this once a minute.
+     */
+    fun refreshNearby() {
         val loc = _state.value.mapCenter
         nearbyJob?.cancel()
         nearbyJob = viewModelScope.launch {
+            val live = container.liveBus?.let { runCatching { it.nearby(loc) }.getOrNull() }
+            if (live != null && live.departures.isNotEmpty()) {
+                val st = container.stations.near(loc, maxMeters = 700.0)
+                _state.update {
+                    it.copy(
+                        nearbyStop = live.stops.first(), nearbyStation = st,
+                        nearbyDistanceMeters = st?.let { s -> Geo.distanceMeters(loc, s.location) },
+                        nearby = live.departures + st?.departures?.map(::sampleDeparture).orEmpty(),
+                    )
+                }
+                return@launch
+            }
             val st = container.stations.near(loc, maxMeters = Double.MAX_VALUE) ?: return@launch
             // Gangnam has a richer board with bus stops; other stations list their own trains.
             val deps = if (st.id == "gangnam") runCatching { repo.nearbyDepartures() }.getOrDefault(emptyList()) else emptyList()
-            val board = deps.ifEmpty {
-                st.departures.map { Departure(it.line, it.headsign, it.direction, it.minutes, it.nextMinutes) }
-            }
-            _state.update { it.copy(nearbyStation = st, nearbyDistanceMeters = Geo.distanceMeters(loc, st.location), nearby = board) }
+            val board = deps.ifEmpty { st.departures.map(::sampleDeparture) }
+            _state.update { it.copy(nearbyStop = null, nearbyStation = st, nearbyDistanceMeters = Geo.distanceMeters(loc, st.location), nearby = board) }
+        }
+    }
+
+    private fun sampleDeparture(d: com.gaja.app.domain.StationDeparture) =
+        Departure(d.line, d.headsign, "${d.direction} · sample times", d.minutes, d.nextMinutes)
+
+    /** Live waits for the loaded routes' first buses. The options screen calls this every 45 s. */
+    fun refreshWaits() {
+        val routes = (_state.value.routes as? RoutesState.Loaded)?.result?.routes ?: return
+        val bus = container.liveBus ?: return
+        if (waitsJob?.isActive == true) return
+        waitsJob = viewModelScope.launch {
+            val waits = runCatching { bus.waits(routes) }.getOrNull() ?: return@launch
+            // Only if the same routes are still showing.
+            _state.update { st -> if ((st.routes as? RoutesState.Loaded)?.result?.routes === routes) st.copy(liveWaits = waits) else st }
         }
     }
 
@@ -222,7 +255,8 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
         val to = s.to ?: return
         val from = s.from ?: currentLocationPlace()
         routesJob?.cancel()
-        _state.update { it.copy(routes = RoutesState.Loading, selected = null, departAt = LocalTime.now()) }
+        waitsJob?.cancel()
+        _state.update { it.copy(routes = RoutesState.Loading, selected = null, departAt = LocalTime.now(), liveWaits = emptyMap()) }
         routesJob = viewModelScope.launch {
             try {
                 val result = repo.findRoutes(from, to, s.preference)
@@ -233,6 +267,7 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
                         recents = (listOf(trip) + st.recents.filterNot { it.to.id == trip.to.id && it.from.id == trip.from.id }).take(10),
                     )
                 }
+                refreshWaits()
                 store.setRecents(_state.value.recents.map { StoredTrip(it.from, it.to) })
             } catch (e: TransitException) {
                 _state.update { it.copy(routes = RoutesState.Failed(e.error)) }

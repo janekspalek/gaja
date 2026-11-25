@@ -111,6 +111,7 @@ fun GajaNavHost(container: AppContainer) {
                 onRemove = { vm.removeSaved(it.id) },
                 onClearRecents = vm::clearRecents,
                 onClearRides = vm::clearRides,
+                onRefreshNearby = vm::refreshNearby,
             )
         }
 
@@ -147,6 +148,7 @@ fun GajaNavHost(container: AppContainer) {
                 onPreference = vm::setPreference,
                 onRetry = vm::retry,
                 onOpen = { vm.select(it); nav.navigate(Dest.DETAIL) },
+                onRefreshWaits = vm::refreshWaits,
             )
         }
 

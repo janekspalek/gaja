@@ -92,7 +92,10 @@ fun RouteOptionsScreen(
     onPreference: (RoutePreference) -> Unit,
     onRetry: () -> Unit,
     onOpen: (Route) -> Unit,
+    onRefreshWaits: () -> Unit = {},
 ) {
+    // Live bus waits change by the minute; refresh while the list is on screen.
+    androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(45_000); onRefreshWaits() } }
     val routes = state.routes
     val loaded = routes as? RoutesState.Loaded
     val fromName = loaded?.result?.from?.name ?: state.from?.name ?: if (state.outsideSeoul) "Seoul City Hall" else "Current location"
@@ -235,7 +238,7 @@ fun RouteCard(route: Route, departAt: java.time.LocalTime, waitMinutes: Int?, hi
                 Spacer(Modifier.width(8.dp))
                 Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("in $w min", color = Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(if (w == 0) "arriving" else "in $w min", color = Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

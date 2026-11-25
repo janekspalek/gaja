@@ -34,9 +34,13 @@ class AppContainer(context: Context) {
             lazy { com.gaja.app.data.SubwayNetwork.load(context.assets.open("subway/stations.json").bufferedReader().use { it.readText() }, json) },
         )
 
+    /** Live Seoul bus arrivals; null in mock mode. */
+    val liveBus: com.gaja.app.data.remote.LiveBusRepository? =
+        if (usingMock) null else com.gaja.app.data.remote.LiveBusRepository.create(json, BuildConfig.SEOUL_API_KEY, BuildConfig.DEBUG)
+
     val location = LocationProvider(context)
 
-    /** Station exits, facilities and arrivals: always sample data. */
+    /** Station exits, facilities and train times: always sample data. */
     val stations = SampleStations(context, json)
 
     val saved = SavedStore(context, json)
