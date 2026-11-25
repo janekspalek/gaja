@@ -11,6 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.gaja.app.ui.GajaNavHost
 import androidx.compose.material3.Surface
 import com.gaja.app.ui.theme.Background
+import com.gaja.app.ui.theme.DesignScale
 import com.gaja.app.ui.theme.GajaTheme
 import com.gaja.app.ui.theme.TextPrimary
 
@@ -27,9 +28,11 @@ class MainActivity : ComponentActivity() {
         val container = (application as GajaApplication).container
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
-                GajaTheme {
-                    // Sets the default text/icon colour for every screen.
-                    Surface(color = Background, contentColor = TextPrimary) { GajaNavHost(container) }
+                DesignScale {
+                    GajaTheme {
+                        // Sets the default text/icon colour for every screen.
+                        Surface(color = Background, contentColor = TextPrimary) { GajaNavHost(container) }
+                    }
                 }
             }
         }
