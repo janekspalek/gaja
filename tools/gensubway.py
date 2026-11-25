@@ -3,6 +3,8 @@
 #  2. The national urban railway station file from the Korea Rail Information Center, for Line 9,
 #     Shinbundang, AREX, Ui-Sinseol and Sillim (data.go.kr dataset 15093755, file at
 #     https://data.kric.go.kr/rips/M_01_01/detail.do?id=32, "전체_도시철도역사정보_YYYYMMDD.xlsx").
+#     The same file gives the Korail sections: Line 1 beyond Seoul Station and Cheongnyangni, the
+#     Line 3/4/7/8 extensions, Suin-Bundang, Gyeongui-Jungang, Gyeongchun, Gyeonggang and Seohae.
 # Both are free to use without restrictions.
 # Run: python3 tools/gensubway.py <lines1-8.csv> <kric.xlsx> app/src/main/assets/subway/stations.json
 # (the .xlsx needs openpyxl: pip install openpyxl)
@@ -16,12 +18,14 @@ except UnicodeDecodeError:
     text = raw.decode("cp949")  # the portal serves CP949
 rows = list(csv.DictReader(text.splitlines()))
 
-# The 2025-08-14 file has three stations with copied coordinates. Approximate positions; replace
+# The 2025-08-14 file has five stations with wrong coordinates. Approximate positions; replace
 # when the source file is corrected.
 FIXES = {
     "2515": (37.560183, 126.825419),  # 마곡 (file: same as 발산)
     "2516": (37.558598, 126.837668),  # 발산
     "217": (37.511687, 127.086162),   # 잠실새내 (file: same as 잠실나루)
+    "244": (37.5621, 127.0509),       # 용답 (file: near City Hall); from the KRIC file
+    "245": (37.5698, 127.0470),       # 신답 (file: 용답's position); from the KRIC file
 }
 
 stations = {}
@@ -78,6 +82,84 @@ for key, route_no in KRIC_LINES.items():
     assert len(codes) >= 10, f"line {key}: only {len(codes)} stations"
     chains[key] = [sorted(codes)]
 
+# Korail-run sections (한국철도공사, plus the Line 4/7/8 extensions run by others). Their codes don't
+# sort in track order and the same code can sit on two lines (금정 1708 on Lines 1 and 4), so the
+# order is written out and each station is stored as "<line>:<code>". "K…" is a code from the KRIC
+# file; a bare code is a Seoul Metro station above, where the extension joins it.
+KRIC_FIXES = {"1204": (37.606596, 127.107654)}  # 양원: the file has a namesake in Gyeongbuk
+LINE1_GYEONGBU = ("K1701 K1702 K1714 K1703 K1704 K1705 K1706 K1707 K1708 K1709 K1729 K1710 K1711 K1712 K1713 "
+                  "K1715 K1716 K1717 K1718 K1719 K1720 K1721 K1722 K1723 K1724 K1725 K1726 K1727 K1728 "
+                  "K1401 K1402 K1403 K1404 K1405 K1407 K1408")
+JUNGANG = ("K1014 K1015 K1201 K1202 K1203 K1204 K1205 K1206 K1207 K1208 K1209 K1210 K1211 K1212 K1213 K1214 "
+           "K1215 K1216 K1217 K1218 K1219 K1220")
+KORAIL = {
+    "1": [
+        "150 K1002 K1003 K1004 K1005 K1032 K1006 K1007 K1701",           # 서울역 - 구로
+        LINE1_GYEONGBU,                                                   # 구로 - 신창
+        "K1701 K1813 K1801 K1802 K1821 K1803 K4804 K1804 K1822 K1805 K1815 K1806 K1807 K1808 K1816 "
+        "K1809 K1823 K1810 K1817 K1811 K1812",                            # 구로 - 인천
+        "K1703 K1750",                                                    # 금천구청 - 광명
+        "K1716 K1749",                                                    # 병점 - 서동탄
+        "158 K1015 K1016 K1017 K1018 K1019 K1020 K1021 K1022 K1901 K1902 K1903 K1904 K1905 K1906 "
+        "K1907 K1908 K1909 K1910 K1911 K1912 K1913 K1914 K1915 K1916 K1917 K1918 K1919",  # 청량리 - 연천
+    ],
+    "3": ["K1958 K1957 K1956 K1955 K1954 K1953 K1952 K1951 K1948 K1950 309"],           # 대화 - 지축
+    "4": [
+        "409 K0408 K0406 K0405",                                          # 당고개 - 진접
+        "434 K1450 K1451 K1452 K1453 K1454 K1455 K1456 K1457 K1708 K1751 K1763 K1752 K1753 K1754 "
+        "K1755 K1756 K1757 K1758 K1759 K1760 K1761 K1762",                # 남태령 - 오이도
+    ],
+    "7": ["2752 K3753 K3754 K3755 K3756 K3757 K3758 K3759 K3760 K3761 K3762 K3763"],     # 온수 - 석남
+    "8": ["2811 K0809 K808 K807 K806 K805 K804"],                                        # 암사 - 별내
+    "수인분당": [
+        "K1014 K1013 K1847 K1848 K1849 K1850 K1023 K1024 K1025 K1026 K1027 K1028 K1030 K1031 K1851 "
+        "K1852 K1853 K1854 K1860 K1855 K1856 K1857 K1858 K1859 K1862 K1861 K1863 K1864 K1865 K1866 "
+        "K1867 K1868 K1869 K1870 K1871 K1872 K1846 K1873 K1874 K1875 K1876 K1877 K1755 K1756 K1757 "
+        "K1758 K1759 K1760 K1761 K1762 K1878 K1879 K1880 K1881 K1882 K1883 K1884 K1885 K1886 K1888 "
+        "K1889 K1890 K1891",                                              # 청량리 - 수원 - 인천
+    ],
+    "경의중앙": [
+        "K1286 K1285",                                                    # 운천 - 임진강
+        "K1284 K1286",
+        "K1284 K1283 K1282 K1280 K1279 K1278 K1277 K1276 K1275 K1274 K1273 K1272 K1953 K1271 K1270 "
+        "K1269 K1268 K1267 K1266 K1265 K1264 K1263 K1262 K1261 K1003 K1008 K1009 K1010 K1011 K1012 "
+        "K1013 " + JUNGANG,                                               # 문산 - 용산 - 지평
+        "K1265 K1252 K1251",                                              # 가좌 - 서울역
+    ],
+    "경춘": [
+        "K1014 K1015 K1201 K1202 K1203 K1311 K1312 K1313 K1314 K1315 K1316 K1317 K1318 K1319 K1320 "
+        "K1321 K1322 K1323 K1324 K1325 K1326 K1327 K1328 K1329",          # 청량리 - 춘천
+        "K1019 K1202",                                                    # 광운대 - 상봉
+    ],
+    "경강": ["K1501 K1512 K1502 K1503 K1504 K1505 K1506 K1507 K1508 K1509 K1510 K1511"],  # 판교 - 여주
+    "서해": ["K1275 K1274 K1273 K1272 K1953 K1271 K1980 K1981 K1982 K4804 K4805 K4806 K4807 K4808 "
+             "K4809 K4810 K4811 K4812 K4813 K4814 K4815"],              # 일산 - 원시
+}
+
+kric_by_code = {}
+for r in rows[1:]:
+    code = str(r[col["역번호"]]).strip()
+    if code in kric_by_code:
+        continue
+    lat, lng = KRIC_FIXES.get(code, (float(r[col["역위도"]]), float(r[col["역경도"]])))
+    name = short(r[col["역사명"]])
+    kric_by_code[code] = {"name": name[:-1] if name.endswith("역") and len(name) > 2 else name,
+                          "lat": round(lat, 6), "lng": round(lng, 6)}
+
+for line, specs in KORAIL.items():
+    for spec in specs:
+        chain = []
+        for tok in spec.split():
+            if tok.startswith("K"):
+                code = tok[1:]
+                assert code in kric_by_code, f"line {line}: {code} not in the KRIC file"
+                key = f"{line}:{code}"
+                stations.setdefault(key, {**kric_by_code[code], "line": line})
+                chain.append(key)
+            else:
+                chain.append(tok)
+        chains.setdefault(line, []).append(chain)
+
 for line, cs in chains.items():
     for c in cs:
         for code in c:
@@ -87,7 +169,7 @@ for line, cs in chains.items():
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "w", encoding="utf-8") as f:
     json.dump({
-        "source": "data.go.kr 15099316 (Seoul Metro lines 1-8) and 15093755 (KRIC national station file)",
+        "source": "data.go.kr 15099316 (Seoul Metro lines 1-8) and 15093755 (KRIC national station file, incl. Korail)",
         "stations": stations,
         "chains": chains,
     }, f, ensure_ascii=False, separators=(",", ":"))

@@ -19,6 +19,8 @@ object LineColors {
         "경의중앙" to Color(0xFF77C4A3),
         "공항철도" to Color(0xFF0090D2),
         "경춘" to Color(0xFF0C8E72),
+        "경강" to Color(0xFF003DA5),
+        "서해" to Color(0xFF8FC31F),
         "우이신설" to Color(0xFFB0CE18),
         "신림" to Color(0xFF6789CA),
     )

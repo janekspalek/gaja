@@ -55,6 +55,38 @@ class SubwayNetworkTest {
     @Test fun airportRailroad() =
         assertEquals(listOf("서울", "공덕", "홍대입구"), names(leg("공항철도", "", "서울역", "", "홍대입구역")))
 
+    @Test fun line1BeyondSeoulStation() {
+        val stops = names(leg("1", "", "서울역", "", "수원역"))
+        assertEquals(listOf("서울", "남영", "용산"), stops.take(3))
+        assertEquals(listOf("화서", "수원"), stops.takeLast(2))
+        assertEquals(true, "금정" in stops && "구로" in stops)
+    }
+
+    @Test fun line1GyeonginBranchAndNorth() {
+        assertEquals(listOf("구로", "구일", "개봉"), names(leg("1", "", "구로역", "", "개봉역")))
+        assertEquals(listOf("종로5가", "동대문", "동묘앞", "신설동", "제기동", "청량리", "회기"),
+            names(leg("1", "", "종로5가역", "", "회기역")))
+    }
+
+    @Test fun line4ToAnsan() {
+        val stops = names(leg("4", "", "사당역", "", "금정역"))
+        assertEquals(listOf("사당", "남태령", "선바위"), stops.take(3))
+        assertEquals(listOf("범계", "금정"), stops.takeLast(2))
+    }
+
+    @Test fun suinBundang() {
+        assertEquals(listOf("선릉", "선정릉", "강남구청", "압구정로데오"), names(leg("수인분당선", "", "선릉역", "", "압구정로데오역")))
+        assertEquals(listOf("야탑", "이매", "서현"), names(leg("분당선", "", "야탑역", "", "서현역")))
+    }
+
+    @Test fun gyeonguiJungangThroughYongsan() =
+        assertEquals(listOf("공덕", "효창공원앞", "용산", "이촌"), names(leg("경의중앙선", "", "공덕역", "", "이촌역")))
+
+    @Test fun seohaeAndGyeonggangAreSubway() {
+        assertEquals("서해", PathParser.lineOf("서해선").key)
+        assertEquals(listOf("판교", "성남", "이매"), names(leg("경강선", "", "판교역", "", "이매역")))
+    }
+
     @Test fun sillimLineIsSubway() = assertEquals(Mode.SUBWAY, PathParser.lineOf("신림선").mode)
 
     @Test fun oldLineNamesAreSubway() {

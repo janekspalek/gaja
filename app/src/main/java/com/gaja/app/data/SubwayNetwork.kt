@@ -10,11 +10,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * Station order and coordinates for lines 1–9, Shinbundang, AREX, Ui-Sinseol and Sillim
+ * Station order and coordinates for lines 1–9 with their Korail sections, Shinbundang, AREX,
+ * Ui-Sinseol, Sillim, Suin–Bundang, Gyeongui–Jungang, Gyeongchun, Gyeonggang and Seohae
  * (assets/subway/stations.json, made by tools/gensubway.py from Seoul Metro's and the Korea Rail
  * Information Center's open files). Fills subway legs with the stations between boarding and
- * alighting, which the routing API leaves out. Korail lines (Gyeongui–Jungang, Suin–Bundang, Line 1
- * beyond Seoul Station…) are left as they are.
+ * alighting, which the routing API leaves out. Express trains are filled with every stop.
  */
 class SubwayNetwork(private val data: Data) {
 
@@ -51,10 +51,16 @@ class SubwayNetwork(private val data: Data) {
         return leg.copy(stops = stops, distanceMeters = meters)
     }
 
-    /** The routing API sends "02220" for code 222 (and "25270" for 2527); fall back to the name. */
+    /**
+     * The routing API sends "02220" for code 222 (and "25270" for 2527); fall back to the name.
+     * Korail stations are stored as "<line>:<code>", since one code can serve two lines.
+     */
     private fun resolve(id: String?, name: String, line: String): String? {
         val fromId = id?.takeIf { it.length >= 4 }?.dropLast(1)?.trimStart('0')
-        if (fromId != null && data.stations[fromId]?.line == line) return fromId
+        if (fromId != null) {
+            if (data.stations[fromId]?.line == line) return fromId
+            "$line:$fromId".let { if (it in data.stations) return it }
+        }
         val bare = bareName(name)
         return data.stations.entries.firstOrNull { it.value.line == line && bareName(it.value.name) == bare }?.key
     }

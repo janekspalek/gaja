@@ -139,7 +139,7 @@ class PathParser(private val json: Json) {
 
     companion object {
         private val lineAliases = mapOf("분당" to "수인분당", "수인" to "수인분당", "경의" to "경의중앙", "중앙" to "경의중앙")
-        private val subwayNames = listOf("신분당", "수인분당", "경의중앙", "공항철도", "경춘", "우이신설", "신림")
+        private val subwayNames = listOf("신분당", "수인분당", "경의중앙", "공항철도", "경춘", "경강", "서해", "우이신설", "신림")
 
         /** "2호선", "수도권2호선", "신분당선" → subway line; anything else → bus number. */
         fun lineOf(routeNm: String, routeId: String? = null): Line {

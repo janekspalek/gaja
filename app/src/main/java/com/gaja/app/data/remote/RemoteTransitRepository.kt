@@ -23,7 +23,7 @@ class RemoteTransitRepository(
     private val apiKey: String,
     private val fallback: TransitRepository, // sample departures still come from the mock
     private val shapes: RouteShapeRepository? = null, // fills bus legs with every stop and the street path
-    private val subway: Lazy<com.gaja.app.data.SubwayNetwork>? = null, // fills subway legs with stations (lines 1–8)
+    private val subway: Lazy<com.gaja.app.data.SubwayNetwork>? = null, // fills subway legs with stations
 ) : TransitRepository {
 
     private val routeCache = mutableMapOf<String, RouteResult>()
@@ -32,7 +32,11 @@ class RemoteTransitRepository(
     override suspend fun searchPlaces(query: String): List<Place> = call {
         val q = query.trim()
         if (q.length < 2) return@call emptyList()
-        placeCache.getOrPut(q) { parser.parseLocations(api.locations(q, apiKey).string()) }
+        placeCache.getOrPut(q) {
+            // The API answers "no results" with an error code; for a search that is just an empty list.
+            try { parser.parseLocations(api.locations(q, apiKey).string()) }
+            catch (e: TransitException) { if (e.error == TransitError.NoRoute) emptyList() else throw e }
+        }
     }
 
     override suspend fun findRoutes(from: Place, to: Place, preference: RoutePreference): RouteResult = call {
