@@ -15,7 +15,7 @@ object LineColors {
         "8" to Color(0xFFE6186C),
         "9" to Color(0xFFBDB092),
         "신분당" to Color(0xFFD4003B),
-        "수인분당" to Color(0xFFFABE00),
+        "수인분당" to Color(0xFFF5A200),
         "경의중앙" to Color(0xFF77C4A3),
         "공항철도" to Color(0xFF0090D2),
         "경춘" to Color(0xFF0C8E72),

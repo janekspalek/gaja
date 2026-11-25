@@ -50,6 +50,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gaja.app.R
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.style.TextOverflow
+import com.gaja.app.domain.Departure
+import com.gaja.app.ui.components.DepartureRow
+import com.gaja.app.ui.components.SkeletonCard
+import com.gaja.app.ui.components.color
+import kotlinx.coroutines.delay
 import com.gaja.app.domain.Crowding
 import com.gaja.app.domain.Facility
 import com.gaja.app.domain.Geo
@@ -78,7 +85,13 @@ import com.gaja.app.ui.theme.TextTertiary
 import com.gaja.app.ui.theme.Warning
 import kotlin.math.roundToInt
 
-private enum class StationTab { DEPARTURES, EXITS }
+private enum class StationTab(val label: String) { TRAINS("Trains"), BUSES("Buses"), EXITS("Exits") }
+
+/** Buses outside the station: null while loading, [BusBoard.Unavailable] without the live feed. */
+sealed interface BusBoard {
+    data object Unavailable : BusBoard
+    data class Live(val departures: List<Departure>) : BusBoard
+}
 
 @Composable
 fun StationScreen(
@@ -88,9 +101,22 @@ fun StationScreen(
     onBack: () -> Unit,
     onToggleSaved: () -> Unit,
     onDirections: () -> Unit,
+    /** Live buses at the stops by the station; null when there is no live feed. */
+    loadBuses: (suspend () -> List<Departure>?)? = null,
 ) {
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableStateOf(StationTab.DEPARTURES) }
+    val tabs = StationTab.entries.filter { it != StationTab.EXITS || station.exits.isNotEmpty() }
+    var tab by rememberSaveable { mutableStateOf(StationTab.TRAINS) }
+    if (tab !in tabs) tab = StationTab.TRAINS
+    // Stop displays change every few tens of seconds; refreshed once a minute while open.
+    var buses by remember(station.id) { mutableStateOf<BusBoard?>(null) }
+    LaunchedEffect(station.id) {
+        while (true) {
+            val got = loadBuses?.let { runCatching { it() }.getOrNull() }
+            buses = if (got == null) (buses as? BusBoard.Live ?: BusBoard.Unavailable) else BusBoard.Live(got)
+            delay(60_000)
+        }
+    }
     // Default highlight: the exit closest to the user (else exit 1).
     val nearestExit = remember(station, user) {
         user?.let { u -> station.exits.minByOrNull { Geo.distanceMeters(it.location, u) } } ?: station.exits.firstOrNull()
@@ -131,7 +157,9 @@ fun StationScreen(
         }
 
         Spacer(Modifier.height(16.dp))
+        // Exit pins where exits are known; otherwise one pin for the station.
         val markers = station.exits.map { MapMarker(it.location, it.number, highlighted = it.number == selectedExit) }
+            .ifEmpty { listOf(MapMarker(station.location, "", highlighted = true)) }
         val focus = station.exits.firstOrNull { it.number == selectedExit }
         val map = com.gaja.app.map.rememberMapController()
         Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(174.dp)
@@ -139,7 +167,7 @@ fun StationScreen(
             GajaMap(
                 content = MapContent(user = user, markers = markers),
                 camera = MapCamera.Center(focus?.location?.let { midpoint(it, station.location) } ?: station.location,
-                    zoom = 16.1, pitch = 45.0, token = selectedExit.hashCode()),
+                    zoom = if (station.exits.isEmpty()) 15.4 else 16.1, pitch = 45.0, token = selectedExit.hashCode()),
                 modifier = Modifier.fillMaxSize(),
                 controller = map,
             )
@@ -147,16 +175,24 @@ fun StationScreen(
         }
 
         Spacer(Modifier.height(16.dp))
-        Segmented(tab) { tab = it }
+        Segmented(tabs, tab) { tab = it }
         Spacer(Modifier.height(8.dp))
 
         when (tab) {
-            StationTab.DEPARTURES -> Departures(station)
+            StationTab.TRAINS -> Trains(station)
+            StationTab.BUSES -> Buses(buses)
             StationTab.EXITS -> Exits(station, user, selectedExit) { selectedExit = it.number }
         }
 
-        MetaText("Sample data · the Seoul routing API has no live arrivals or exit info",
-            Modifier.padding(horizontal = 20.dp, vertical = 12.dp), color = TextTertiary)
+        MetaText(
+            when (tab) {
+                StationTab.BUSES -> "Live from Seoul's bus stop displays"
+                StationTab.EXITS -> "Sample exits · not every exit may be listed"
+                StationTab.TRAINS -> if (station.departures.isNotEmpty()) "Train times are sample data · live subway times aren't available yet"
+                    else "Live subway times aren't available yet"
+            },
+            Modifier.padding(horizontal = 20.dp, vertical = 12.dp), color = TextTertiary,
+        )
 
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -164,7 +200,7 @@ fun StationScreen(
         ) {
             station.facilities.forEach { FacilityChip(it) }
         }
-        Spacer(Modifier.height(12.dp))
+        if (station.facilities.isNotEmpty()) Spacer(Modifier.height(12.dp))
         Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
             com.gaja.app.ui.components.PrimaryButton("Directions to ${station.name}", onDirections, Modifier.fillMaxWidth())
         }
@@ -180,19 +216,17 @@ private fun midpoint(a: LatLng, b: LatLng) = LatLng((a.lat * 2 + b.lat) / 3, (a.
 
 private fun lineName(l: Line): String = when {
     l.key.length == 1 && l.key[0].isDigit() -> "Line ${l.key}"
-    l.key == "신분당" -> "Shinbundang Line"
-    l.key == "수인분당" -> "Suin-Bundang Line"
-    l.key == "경의중앙" -> "Gyeongui-Jungang Line"
     l.key == "공항철도" -> "AREX"
-    else -> l.label
+    else -> "${l.label} Line"
 }
 
 @Composable
-private fun Segmented(tab: StationTab, onSelect: (StationTab) -> Unit) {
+private fun Segmented(tabs: List<StationTab>, tab: StationTab, onSelect: (StationTab) -> Unit) {
     Row(
         Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(Card).padding(4.dp),
     ) {
-        listOf(StationTab.DEPARTURES to "Departures", StationTab.EXITS to "Exits").forEach { (t, label) ->
+        tabs.forEach { t ->
+            val label = t.label
             val sel = t == tab
             Box(
                 Modifier.weight(1f).fillMaxHeight()
@@ -201,6 +235,71 @@ private fun Segmented(tab: StationTab, onSelect: (StationTab) -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, color = if (sel) OnAccent else TextSecondary, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+            }
+        }
+    }
+}
+
+/**
+ * Each line with its directions: the next station and where the line ends that way. Stations with
+ * sample times show them on the matching direction.
+ */
+@Composable
+private fun Trains(station: Station) {
+    if (station.platforms.isEmpty()) { Departures(station); return }
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        station.platforms.forEach { p ->
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LineChip(p.line, size = 24.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(lineName(p.line), style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(10.dp))
+            val samples = station.departures.filter { it.line.key == p.line.key }
+            p.directions.forEach { d ->
+                val sample = samples.firstOrNull { it.headsign.startsWith(d.next, ignoreCase = true) }
+                HorizontalDivider(color = Stroke)
+                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(vector(R.drawable.ic_chevron_right), null, tint = p.line.color(), modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(buildAnnotatedString {
+                            append(d.next)
+                            withStyle(SpanStyle(color = TextTertiary, fontSize = 13.sp, fontWeight = FontWeight.Medium)) { append("  ${d.nextKo}") }
+                        }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        MetaText(
+                            when {
+                                d.end == null -> sample?.direction ?: "Circle line"
+                                d.end == d.next -> "Last stop"
+                                else -> "towards ${d.end}"
+                            },
+                            color = TextTertiary, style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    sample?.let {
+                        Text(buildAnnotatedString {
+                            withStyle(Numbers.List.toSpanStyle()) { append("${it.minutes}") }
+                            withStyle(Numbers.ListUnit.toSpanStyle()) { append(" min") }
+                        }, color = TextSecondary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Buses(board: BusBoard?) {
+    when (board) {
+        null -> Column(Modifier.padding(16.dp)) { repeat(3) { SkeletonCard(Modifier.padding(vertical = 4.dp)) } }
+        BusBoard.Unavailable -> MetaText("Live bus times are unavailable right now.", Modifier.padding(20.dp), color = TextSecondary)
+        is BusBoard.Live -> if (board.departures.isEmpty()) {
+            MetaText("No buses due at the stops by this station.", Modifier.padding(20.dp), color = TextSecondary)
+        } else Column {
+            board.departures.forEach { d ->
+                HorizontalDivider(color = Stroke, modifier = Modifier.padding(horizontal = 20.dp))
+                DepartureRow(d)
             }
         }
     }

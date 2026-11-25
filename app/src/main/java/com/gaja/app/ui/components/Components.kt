@@ -42,10 +42,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -180,18 +182,48 @@ fun SectionCard(modifier: Modifier = Modifier, padding: PaddingValues = PaddingV
     ) { content() }
 }
 
-/** Pulsing placeholder used for loading route cards. */
+/** Shimmer brush for loading placeholders, as the designs' skeletons. */
+@Composable
+fun shimmer(): androidx.compose.ui.graphics.Brush {
+    val t = rememberInfiniteTransition(label = "shimmer")
+    val x by t.animateFloat(-1f, 2f, infiniteRepeatable(tween(1500, easing = androidx.compose.animation.core.LinearEasing)), label = "x")
+    val w = 600f
+    return androidx.compose.ui.graphics.Brush.linearGradient(
+        listOf(Card, Color(0xFF262D3A), Card),
+        start = androidx.compose.ui.geometry.Offset(x * w - w / 2, 0f), end = androidx.compose.ui.geometry.Offset(x * w + w / 2, 0f),
+    )
+}
+
+@Composable
+private fun Bone(width: Dp?, height: Dp, radius: Dp, brush: androidx.compose.ui.graphics.Brush) =
+    Box((if (width == null) Modifier.fillMaxWidth() else Modifier.width(width)).height(height).clip(RoundedCornerShape(radius)).background(brush))
+
+/** Placeholder route card while routes load: time, chips and the leg bar. */
 @Composable
 fun SkeletonCard(modifier: Modifier = Modifier) {
-    val t = rememberInfiniteTransition(label = "skeleton")
-    val a by t.animateFloat(0.4f, 0.9f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "alpha")
-    SectionCard(modifier.fillMaxWidth()) {
-        Column(Modifier.alpha(a), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.width(120.dp).height(28.dp).clip(RoundedCornerShape(8.dp)).background(Stroke))
-            Box(Modifier.width(220.dp).height(20.dp).clip(RoundedCornerShape(8.dp)).background(Stroke))
-            Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Stroke))
+    val b = shimmer()
+    // Darker than a loaded card so the shimmering shapes show, as in the loading design.
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(com.gaja.app.ui.theme.Sheet)
+        .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(22.dp)).padding(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Bone(64.dp, 26.dp, 8.dp, b); Bone(96.dp, 14.dp, 6.dp, b); Spacer(Modifier.weight(1f)); Bone(54.dp, 22.dp, 7.dp, b)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Bone(34.dp, 22.dp, 11.dp, b); Bone(26.dp, 26.dp, 13.dp, b); Bone(40.dp, 22.dp, 11.dp, b); Spacer(Modifier.weight(1f)); Bone(70.dp, 14.dp, 6.dp, b)
+            }
+            Bone(null, 6.dp, 3.dp, b)
         }
     }
+}
+
+/** Night-map fog behind the controls at the top of a map, as in the designs. */
+@Composable
+fun TopFog(height: Dp, modifier: Modifier = Modifier) {
+    val fog = Color(0xFF0E1117)
+    Box(modifier.fillMaxWidth().height(height).background(androidx.compose.ui.graphics.Brush.verticalGradient(
+        0f to fog, 0.55f to fog.copy(alpha = 0.85f), 1f to fog.copy(alpha = 0f),
+    )))
 }
 
 @Composable
@@ -208,21 +240,103 @@ fun EmptyState(icon: ImageVector, title: String, body: String, modifier: Modifie
     }
 }
 
+/** Full-width outlined button, the secondary action on state pages. */
 @Composable
-fun ErrorState(error: TransitError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    val (icon, title, body) = when (error) {
-        TransitError.NoRoute -> Triple(Icons.Rounded.SearchOff, "No route found", "Try a nearby place or another transport type.")
-        TransitError.OutsideSeoul -> Triple(GajaIcons.LocationOff, "Outside Seoul", "Gaja covers trips within Seoul for now.")
-        TransitError.Offline -> Triple(GajaIcons.WifiOff, "No internet", "Check your connection and try again.")
-        TransitError.QuotaExceeded -> Triple(Icons.Rounded.HourglassEmpty, "Daily limit reached", "The route service hit today's request limit. Try again tomorrow.")
-        is TransitError.Unknown -> Triple(GajaIcons.WifiOff, "Something went wrong", error.message.ifBlank { "Please try again." })
+fun OutlineWideButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedButton(
+        onClick = onClick, modifier = modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(27.dp),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
+    ) { Text(text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp) }
+}
+
+/**
+ * An empty or error state as in the designs (E1–E4): a glowing round badge, a title, a short
+ * explanation, optional details, and up to two full-width actions.
+ */
+@Composable
+fun StatePage(
+    icon: ImageVector, iconTint: Color, title: String, body: String, modifier: Modifier = Modifier,
+    details: String? = null,
+    primary: Pair<String, () -> Unit>? = null, secondary: Pair<String, () -> Unit>? = null,
+) {
+    Column(modifier.padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(96.dp).glow(Accent, radius = 30.dp, cornerRadius = 48.dp, alpha = 0.14f)
+                .clip(CircleShape).background(com.gaja.app.ui.theme.Sheet).border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = iconTint, modifier = Modifier.size(40.dp)) }
+        Spacer(Modifier.height(20.dp))
+        Text(title, fontFamily = com.gaja.app.ui.theme.DisplayFamily, fontWeight = FontWeight.Bold, fontSize = 24.sp,
+            letterSpacing = (-0.02).em, textAlign = TextAlign.Center, color = TextPrimary)
+        Spacer(Modifier.height(14.dp))
+        Text(body, color = TextSecondary, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 300.dp))
+        if (details != null) {
+            var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.heightIn(min = 32.dp).clip(RoundedCornerShape(8.dp)).clickable { open = !open }.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(GajaIcons.ChevronDown, null, tint = TextSecondary, modifier = Modifier.size(14.dp).then(if (open) Modifier.alpha(1f).rotate180() else Modifier))
+                Spacer(Modifier.width(4.dp))
+                Text("Details", color = TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+            if (open) Text(details, color = TextTertiary, fontSize = 12.sp, lineHeight = 19.sp,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                modifier = Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(com.gaja.app.ui.theme.Sheet)
+                    .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp))
+        }
+        if (primary != null || secondary != null) {
+            Spacer(Modifier.height(22.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                primary?.let { (label, go) -> PrimaryButton(label, go, Modifier.fillMaxWidth()) }
+                secondary?.let { (label, go) -> OutlineWideButton(label, go) }
+            }
+        }
     }
-    EmptyState(icon, title, body, modifier) { SecondaryButton("Try again", onRetry) }
+}
+
+private fun Modifier.rotate180() = this.then(Modifier.graphicsLayer { rotationZ = 180f })
+
+/**
+ * Why routes failed, as in the error designs. [onEditTo] changes the destination; [onDemo] loads
+ * the sample trips when the day's live requests are used up; [onSaved] opens saved places.
+ */
+@Composable
+fun ErrorState(
+    error: TransitError, onRetry: () -> Unit, modifier: Modifier = Modifier,
+    destination: String? = null, onEditTo: (() -> Unit)? = null, onDemo: (() -> Unit)? = null, onSaved: (() -> Unit)? = null,
+) {
+    val warn = com.gaja.app.ui.theme.Warning
+    when (error) {
+        TransitError.NoRoute -> {
+            val night = java.time.LocalTime.now().hour in 0..4
+            if (night) StatePage(GajaIcons.Moon, Accent, "No route right now",
+                "The last trains and buses between these places have left. Service starts again around 05:30.", modifier,
+                primary = onEditTo?.let { "Change destination" to it }, secondary = "Try again" to onRetry)
+            else StatePage(Icons.Rounded.SearchOff, Accent, "No route found",
+                "Seoul’s route service has no trip between these places. Try a nearby place or another transport type.", modifier,
+                primary = onEditTo?.let { "Change destination" to it }, secondary = "Try again" to onRetry)
+        }
+        TransitError.OutsideSeoul -> StatePage(GajaIcons.Globe, warn,
+            "${destination?.substringBefore(',')?.takeIf { it.isNotBlank() } ?: "That place"} is outside Seoul",
+            "Gaja plans trips inside Seoul only, so it can’t route you there.", modifier,
+            primary = onEditTo?.let { "Change destination" to it })
+        TransitError.Offline -> StatePage(GajaIcons.WifiOff, warn, "You’re offline",
+            "Gaja needs the internet for routes and live times. Saved places and trips you’ve already opened still work.", modifier,
+            primary = "Try again" to onRetry, secondary = onSaved?.let { "Open saved places" to it })
+        TransitError.QuotaExceeded -> StatePage(GajaIcons.Gauge, warn, "Live data is paused",
+            "Gaja has used today’s requests to Seoul’s route service. It resets at midnight.", modifier,
+            details = "Seoul transfer-route API (data.go.kr)\nDaily request limit reached\nResets at 00:00 KST",
+            primary = onDemo?.let { "Use demo data" to it }, secondary = "Try again later" to onRetry)
+        is TransitError.Unknown -> StatePage(GajaIcons.WifiOff, warn, "Something went wrong",
+            error.message.ifBlank { "Seoul’s route service didn’t answer. Please try again." }, modifier,
+            details = error.message.takeIf { it.isNotBlank() }, primary = "Try again" to onRetry)
+    }
 }
 
 @Composable
-fun MetaText(text: String, modifier: Modifier = Modifier, color: Color = TextSecondary, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium) {
-    Text(text, color = color, style = style, modifier = modifier)
+fun MetaText(text: String, modifier: Modifier = Modifier, color: Color = TextSecondary, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium, maxLines: Int = Int.MAX_VALUE) {
+    Text(text, color = color, style = style, modifier = modifier, maxLines = maxLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 }
 
 @Composable

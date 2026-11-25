@@ -101,11 +101,53 @@ class SubwayNetworkTest {
         assertEquals("Euljiro 1-ga", net.englishNames["을지로입구"])
     }
 
+    @Test fun stationGroupsItsLines() {
+        val s = net.station("강남역")!!
+        assertEquals("Gangnam", s.name)
+        assertEquals(listOf("2", "신분당"), s.lines)
+    }
+
+    @Test fun directionsGiveNextStationAndLineEnd() {
+        val s = net.station("강남")!!
+        // Line 2 is a loop: no end either way.
+        assertEquals(setOf("Yeoksam", "Seoul Nat'l Univ. of Education"), s.directions.getValue("2").map { it.next }.toSet())
+        assertEquals(listOf(null, null), s.directions.getValue("2").map { it.end })
+        val shin = s.directions.getValue("신분당").associate { it.next to it.end }
+        assertEquals("Gwanggyo", shin["Yangjae"])
+        assertEquals("Sinsa", shin["Sinnonhyeon"])
+    }
+
+    @Test fun terminusHasOneDirection() {
+        val s = net.station("오이도")!!
+        assertEquals(true, s.directions.getValue("4").size == 1)
+    }
+
+    @Test fun findsStationsByNameOrNearby() {
+        assertEquals("시청", net.find("시청역", null)?.key)
+        assertEquals("강남", net.find(null, com.gaja.app.domain.LatLng(37.4981, 127.0280))?.key)
+        assertEquals(null, net.find(null, com.gaja.app.domain.LatLng(37.60, 126.90)))
+    }
+
     @Test fun sillimLineIsSubway() = assertEquals(Mode.SUBWAY, PathParser.lineOf("신림선").mode)
 
     @Test fun oldLineNamesAreSubway() {
         assertEquals("수인분당", PathParser.lineOf("분당선").key)
         assertEquals("경의중앙", PathParser.lineOf("중앙선").key)
         assertEquals(Mode.BUS, PathParser.lineOf("중앙01").mode)
+    }
+
+    @Test fun mapDataDrawsEveryLineAndMergesTransfers() {
+        val m = net.mapData
+        assertEquals(18, m.lines.map { it.line }.distinct().size)
+        val gangnam = m.stations.single { it.name == "Gangnam" }
+        assertEquals(setOf("2", "신분당"), gangnam.lines.toSet())
+        // Yangpyeong on Line 5 (Seoul) and on the Gyeongui-Jungang line (Gyeonggi) are different places.
+        assertEquals(2, m.stations.count { it.name.startsWith("Yangpyeong") })
+    }
+
+    @Test fun towardGivesLineEndOrLoopDirection() {
+        assertEquals("Inner circle", net.toward(leg("2", "02220", "강남역", "02190", "삼성역")))
+        assertEquals("Outer circle", net.toward(leg("2", "02190", "삼성역", "02220", "강남역")))
+        assertEquals(true, net.toward(leg("신분당선", "", "강남역", "", "판교역"))?.contains("Gwanggyo"))
     }
 }

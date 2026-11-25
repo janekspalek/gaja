@@ -93,6 +93,8 @@ fun RouteOptionsScreen(
     onRetry: () -> Unit,
     onOpen: (Route) -> Unit,
     onRefreshWaits: () -> Unit = {},
+    onDemo: (() -> Unit)? = null,
+    onSaved: (() -> Unit)? = null,
 ) {
     // Live bus waits change by the minute; refresh while the list is on screen.
     androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(45_000); onRefreshWaits() } }
@@ -144,13 +146,24 @@ fun RouteOptionsScreen(
                 }
             }
         }
+        if (routes is RoutesState.Failed) {
+            // Errors take the page, as in the E1–E4 designs; there is no route to preview.
+            item {
+                Box(Modifier.fillParentMaxHeight(0.72f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    ErrorState(routes.error, onRetry, destination = toName, onEditTo = onEditTo, onDemo = onDemo, onSaved = onSaved)
+                }
+            }
+            return@LazyColumn
+        }
         item {
-            Box(Modifier.fillMaxWidth().height(142.dp).clip(RoundedCornerShape(22.dp)).border(1.dp, Stroke, RoundedCornerShape(22.dp))) {
+            val shape = RoundedCornerShape(22.dp)
+            if (loaded == null) Box(Modifier.fillMaxWidth().height(142.dp).clip(shape).background(com.gaja.app.ui.components.shimmer()))
+            else Box(Modifier.fillMaxWidth().height(142.dp).clip(shape).border(1.dp, Stroke, shape)) {
                 GajaMap(
                     content = MapContent(
-                        legs = preview?.legs.orEmpty(), destination = loaded?.result?.to?.location,
+                        legs = preview?.legs.orEmpty(), destination = loaded.result.to.location,
                         // Show "you are here" at the start when the trip begins at the current location.
-                        user = if (state.from == null && !state.outsideSeoul) loaded?.result?.from?.location else null,
+                        user = if (state.from == null && !state.outsideSeoul) loaded.result.from.location else null,
                     ),
                     camera = MapCamera.Fit(emptyList(), pitch = 45.0, bearing = -15.0, token = preview.hashCode()),
                     modifier = Modifier.fillMaxSize(),
@@ -159,10 +172,19 @@ fun RouteOptionsScreen(
             }
         }
         when (routes) {
-            RoutesState.Idle, RoutesState.Loading -> items(3) { SkeletonCard() }
-            is RoutesState.Failed -> item { ErrorState(routes.error, onRetry, Modifier.fillMaxWidth()) }
+            RoutesState.Idle, RoutesState.Loading -> {
+                item {
+                    Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), color = Accent, trackColor = Stroke2, strokeWidth = 2.5.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Finding routes…", color = TextSecondary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    }
+                }
+                items(3) { SkeletonCard() }
+            }
+            is RoutesState.Failed -> Unit
             is RoutesState.Loaded -> items(routes.result.routes, key = { it.id }) { r ->
-                RouteCard(r, state.departAt, state.waitMinutes(r), highlighted = r === routes.result.routes.first()) { onOpen(r) }
+                RouteCard(r, state.departAt, state.waits(r), highlighted = r === routes.result.routes.first()) { onOpen(r) }
             }
         }
     }
@@ -212,7 +234,7 @@ private fun Endpoint(origin: Boolean, label: String, value: String, onClick: () 
 }
 
 @Composable
-fun RouteCard(route: Route, departAt: java.time.LocalTime, waitMinutes: Int?, highlighted: Boolean, onClick: () -> Unit) {
+fun RouteCard(route: Route, departAt: java.time.LocalTime, waits: List<com.gaja.app.domain.BusArrival>?, highlighted: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     Column(
         Modifier.fillMaxWidth()
@@ -234,11 +256,17 @@ fun RouteCard(route: Route, departAt: java.time.LocalTime, waitMinutes: Int?, hi
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { LegsSummary(route) }
-            waitMinutes?.let { w ->
+            waits?.firstOrNull()?.let { first ->
                 Spacer(Modifier.width(8.dp))
-                Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(if (w == 0) "arriving" else "in $w min", color = Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(if (first.minutes == 0) "arriving" else "in ${first.minutes} min", color = Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    // The same bus number's later departures, for riders who can't make the first.
+                    laterBuses(waits)?.let { Text(it, color = TextTertiary, fontSize = 12.sp) }
+                }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -251,6 +279,11 @@ fun RouteCard(route: Route, departAt: java.time.LocalTime, waitMinutes: Int?, hi
         }
     }
 }
+
+/** "then 23 · ~33 min": the buses after the first; "~" marks times projected from the schedule. */
+fun laterBuses(waits: List<com.gaja.app.domain.BusArrival>, max: Int = 2): String? =
+    waits.drop(1).take(max).takeIf { it.isNotEmpty() }
+        ?.joinToString(" · ", prefix = "then ", postfix = " min") { (if (it.estimated) "~" else "") + it.minutes }
 
 private fun RouteTag.label() = when (this) {
     RouteTag.FASTEST -> "Fastest"

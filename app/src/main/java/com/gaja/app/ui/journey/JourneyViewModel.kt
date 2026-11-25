@@ -58,9 +58,9 @@ data class JourneyState(
     /** Closest bus stop with live arrivals, when the live feed answered. */
     val nearbyStop: com.gaja.app.data.remote.BusStop? = null,
     /** Live minutes until each route's first bus reaches its stop, by route id (Seoul buses only). */
-    val liveWaits: Map<String, Int> = emptyMap(),
+    val liveWaits: Map<String, List<com.gaja.app.domain.BusArrival>> = emptyMap(),
 ) {
-    fun waitMinutes(route: Route): Int? = liveWaits[route.id]
+    fun waits(route: Route): List<com.gaja.app.domain.BusArrival>? = liveWaits[route.id]
 
     val home: SavedPlace? get() = saved.firstOrNull { it.kind == SavedKind.HOME }
     val work: SavedPlace? get() = saved.firstOrNull { it.kind == SavedKind.WORK }
@@ -149,6 +149,9 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
 
     fun retry() = loadRoutes()
 
+    /** The prepared sample trips, for when the live route service has used its daily requests. */
+    fun useDemoData() = loadRoutes(container.mock)
+
     // ---- Saved places ----
     fun setSlot(kind: SavedKind, place: Place) { viewModelScope.launch { store.setSlot(kind, place) } }
     fun savePlace(place: Place) { viewModelScope.launch { store.add(place) } }
@@ -176,7 +179,7 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
         nearbyJob = viewModelScope.launch {
             val live = container.liveBus?.let { runCatching { it.nearby(loc) }.getOrNull() }
             if (live != null && live.departures.isNotEmpty()) {
-                val st = container.stations.near(loc, maxMeters = 700.0)
+                val st = container.stations.samples.near(loc, maxMeters = 700.0)
                 _state.update {
                     it.copy(
                         nearbyStop = live.stops.first(), nearbyStation = st,
@@ -186,7 +189,7 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
                 }
                 return@launch
             }
-            val st = container.stations.near(loc, maxMeters = Double.MAX_VALUE) ?: return@launch
+            val st = container.stations.samples.near(loc, maxMeters = Double.MAX_VALUE) ?: return@launch
             // Gangnam has a richer board with bus stops; other stations list their own trains.
             val deps = if (st.id == "gangnam") runCatching { repo.nearbyDepartures() }.getOrDefault(emptyList()) else emptyList()
             val board = deps.ifEmpty { st.departures.map(::sampleDeparture) }
@@ -250,7 +253,7 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
     fun currentLocationPlace(): Place =
         Place("current", if (_state.value.outsideSeoul) "Seoul City Hall" else "Current location", location = _state.value.mapCenter)
 
-    private fun loadRoutes() {
+    private fun loadRoutes(source: com.gaja.app.data.TransitRepository = repo) {
         val s = _state.value
         val to = s.to ?: return
         val from = s.from ?: currentLocationPlace()
@@ -259,7 +262,7 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
         _state.update { it.copy(routes = RoutesState.Loading, selected = null, departAt = LocalTime.now(), liveWaits = emptyMap()) }
         routesJob = viewModelScope.launch {
             try {
-                val result = repo.findRoutes(from, to, s.preference)
+                val result = source.findRoutes(from, to, s.preference)
                 _state.update { st ->
                     val trip = RecentTrip(result.from, result.to)
                     st.copy(

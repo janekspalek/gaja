@@ -22,14 +22,15 @@ class AppContainer(context: Context) {
     }
     private val parser = PathParser(json)
 
-    private val mock = MockTransitRepository(context, parser, json)
+    /** Sample trips, also offered when the live route service is out of requests. */
+    val mock = MockTransitRepository(context, parser, json)
 
     /** Live API only when USE_MOCK is off and a key is configured. */
     val usingMock: Boolean = BuildConfig.USE_MOCK || BuildConfig.SEOUL_API_KEY.isBlank()
 
     private val mapboxToken = context.getString(R.string.mapbox_access_token)
 
-    private val subway = lazy {
+    val subway = lazy {
         com.gaja.app.data.SubwayNetwork.load(context.assets.open("subway/stations.json").bufferedReader().use { it.readText() }, json)
     }
 
@@ -51,8 +52,8 @@ class AppContainer(context: Context) {
 
     val location = LocationProvider(context)
 
-    /** Station exits, facilities and train times: always sample data. */
-    val stations = SampleStations(context, json)
+    /** A page for every station; exits, facilities and train times only as sample data. */
+    val stations = com.gaja.app.data.StationDirectory(subway, SampleStations(context, json))
 
     val saved = SavedStore(context, json)
 

@@ -68,10 +68,6 @@ class SampleStations(private val context: Context, private val json: Json) {
     }
 
     private companion object {
-        fun line(key: String): Line = PathParser.lineOf(key).let { l ->
-            val sub = if (l.mode == Mode.SUBWAY) l else Line(Mode.SUBWAY, key, key)
-            // Short chip labels for long line names, as on Seoul signage.
-            when (sub.key) { "공항철도" -> sub.copy(label = "공항"); "경의중앙" -> sub.copy(label = "경의"); else -> sub }
-        }
+        fun line(key: String): Line = PathParser.lineOf(key).let { l -> if (l.mode == Mode.SUBWAY) l else Line(Mode.SUBWAY, key, key) }
     }
 }

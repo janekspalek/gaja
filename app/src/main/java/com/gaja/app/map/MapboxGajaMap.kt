@@ -75,6 +75,15 @@ fun MapboxGajaMap(
     // The style-loaded callback is registered once; read the latest content through this,
     // otherwise it draws whatever was passed on first composition (often still empty).
     val latestContent by androidx.compose.runtime.rememberUpdatedState(content)
+    val subway = com.gaja.app.LocalAppContainer.current.subway
+    val network by androidx.compose.runtime.produceState<NetworkLayers.Features?>(null, subway) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            runCatching { NetworkLayers.features(subway.value.mapData) }.getOrNull()
+        }
+    }
+    val latestNetwork by androidx.compose.runtime.rememberUpdatedState(network)
+    val dimmed = content.legs.isNotEmpty()
+    val latestDimmed by androidx.compose.runtime.rememberUpdatedState(dimmed)
     val viewport = rememberMapViewportState {
         setCameraOptions {
             val c = (camera as? MapCamera.Center)?.point ?: content.allPoints().firstOrNull()
@@ -98,7 +107,12 @@ fun MapboxGajaMap(
                     runCatching {
                         style.setStyleImportConfigProperty("basemap", "lightPreset", Value.valueOf("night"))
                         style.setStyleImportConfigProperty("basemap", "show3dObjects", Value.valueOf(true))
+                        // Our own station dots and names replace the base map's transit labels.
+                        style.setStyleImportConfigProperty("basemap", "showTransitLabels", Value.valueOf(false))
                     }
+                    runCatching {
+                        NetworkLayers.ensure(mapView); NetworkLayers.push(mapView, latestNetwork); NetworkLayers.dim(mapView, latestDimmed)
+                    }.onFailure { android.util.Log.e("GajaMap", "network", it) }
                     runCatching { ensureLayers(mapView); pushData(mapView, latestContent) }
                         .onFailure { android.util.Log.e("GajaMap", "layers", it) }
                 }
@@ -128,8 +142,17 @@ fun MapboxGajaMap(
                 rotateEnabled = interactive; pitchEnabled = interactive
             }
         }
+        MapEffect(network) { mapView ->
+            if (mapView.mapboxMap.style?.isStyleLoaded() == true) {
+                NetworkLayers.ensure(mapView); NetworkLayers.push(mapView, network)
+            }
+        }
+        MapEffect(dimmed) { mapView ->
+            if (mapView.mapboxMap.style?.isStyleLoaded() == true) { NetworkLayers.ensure(mapView); NetworkLayers.dim(mapView, dimmed) }
+        }
         MapEffect(content) { mapView ->
             if (mapView.mapboxMap.style?.isStyleLoaded() == true) {
+                NetworkLayers.ensure(mapView)
                 ensureLayers(mapView)
                 pushData(mapView, content)
             }

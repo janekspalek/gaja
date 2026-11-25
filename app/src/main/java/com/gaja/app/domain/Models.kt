@@ -131,6 +131,32 @@ data class Departure(
     val live: Boolean = false,
 )
 
+/**
+ * One bus on its way to a stop, as the stop display reports it. Red wide-area buses count free
+ * seats ([seatsLeft]); city buses only say how full they are ([crowding]: 1 not crowded, 2 getting
+ * busy, 3 crowded). [estimated] arrivals are projected from the route's scheduled interval after
+ * the two the stop display knows about, and carry no live details.
+ */
+data class BusArrival(
+    val minutes: Int,
+    val stopsAway: Int? = null,
+    val seatsLeft: Int? = null,
+    val crowding: Int? = null,
+    val lowFloor: Boolean = false,
+    val lastBus: Boolean = false,
+    val estimated: Boolean = false,
+) {
+    /** "12 seats left", "No seats", "Getting busy"; null when the feed says nothing. */
+    val seatLabel: String? get() = seatsLeft?.let { n -> if (n <= 0) "No seats" else "$n seat${if (n == 1) "" else "s"} left" }
+        ?: crowdingLabel(crowding)
+
+    companion object {
+        /** Seats on a typical red wide-area bus, for the seat meter. */
+        const val EXPRESS_SEATS = 45
+        fun crowdingLabel(level: Int?) = when (level) { 1 -> "Not crowded"; 2 -> "Getting busy"; 3 -> "Crowded"; else -> null }
+    }
+}
+
 sealed interface TransitError {
     data object NoRoute : TransitError
     data object OutsideSeoul : TransitError
@@ -146,6 +172,11 @@ class TransitException(val error: TransitError) : Exception(error.toString())
 enum class Crowding { QUIET, MODERATE, BUSY }
 
 enum class Facility { ELEVATOR, RESTROOM, LOCKERS, WIFI }
+
+/** One direction on a line: the next station and where the line ends that way (null on a loop). */
+data class PlatformDirection(val next: String, val nextKo: String, val end: String?)
+
+data class Platform(val line: Line, val directions: List<PlatformDirection>)
 
 data class StationExit(val number: String, val location: LatLng, val landmark: String)
 
@@ -169,6 +200,10 @@ data class Station(
     val exits: List<StationExit>,
     val facilities: List<Facility>,
     val departures: List<StationDeparture>,
+    /** Each line's directions from the station file; empty for stations not in it. */
+    val platforms: List<Platform> = emptyList(),
+    /** True when [exits], [facilities] and [departures] are sample data (a handful of stations). */
+    val sample: Boolean = true,
 ) {
     fun asPlace() = Place("station_$id", "$name Stn.", nameKo, location)
 }

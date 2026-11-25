@@ -74,9 +74,9 @@ fun GajaNavHost(container: AppContainer) {
     /** Opens the Station screen for a stop on a route, if we have details for it. */
     fun openStationFor(stop: Stop) {
         scope.launch {
-            val st = container.stations.near(stop.location, stop.local ?: stop.name)
+            val st = container.stations.forStop(stop.local ?: stop.name, stop.location)
             if (st != null) nav.navigate(Dest.station(st.id))
-            else Toast.makeText(context, "No station details for ${stop.name} yet", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(context, "${stop.name} isn't a station we have details for", Toast.LENGTH_SHORT).show()
         }
     }
     fun openSaved(s: SavedPlace) {
@@ -150,6 +150,7 @@ fun GajaNavHost(container: AppContainer) {
                 onRetry = vm::retry,
                 onOpen = { vm.select(it); nav.navigate(Dest.DETAIL) },
                 onRefreshWaits = vm::refreshWaits,
+                onDemo = vm::useDemoData,
             )
         }
 
@@ -160,7 +161,9 @@ fun GajaNavHost(container: AppContainer) {
                 LaunchedEffect(Unit) { nav.popBackStack() }
             } else {
                 RouteDetailScreen(route, dest, state.departAt, onBack = { nav.popBackStack() },
-                    onStart = { vm.recordRide(route, dest); nav.navigate(Dest.TRIP) }, onStation = ::openStationFor)
+                    onStart = { vm.recordRide(route, dest); nav.navigate(Dest.TRIP) }, onStation = ::openStationFor,
+                    loadArrivals = container.liveBus?.let { live -> { leg, after -> live.arrivals(leg, after) } },
+                    toward = { leg -> runCatching { container.subway.value.toward(leg) }.getOrNull() })
             }
         }
 
@@ -185,6 +188,7 @@ fun GajaNavHost(container: AppContainer) {
                     onBack = { nav.popBackStack() },
                     onToggleSaved = { vm.toggleStation(st) },
                     onDirections = { vm.planTo(st.asPlace()); nav.navigate(Dest.OPTIONS) },
+                    loadBuses = container.liveBus?.let { live -> { live.nearby(st.location, radius = 300).departures } },
                 )
             } ?: Box(Modifier.fillMaxSize().background(Background))
         }

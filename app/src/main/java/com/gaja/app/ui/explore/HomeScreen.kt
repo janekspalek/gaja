@@ -1,5 +1,7 @@
 package com.gaja.app.ui.explore
 
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import com.gaja.app.ui.components.glow
 import androidx.compose.foundation.background
 import com.gaja.app.ui.theme.GajaIcons
@@ -171,6 +173,8 @@ private fun Explore(
             padding = PaddingValues(top = 180.dp, bottom = stops[sheet.stop.coerceAtMost(1)] + 20.dp),
             controller = map,
         )
+        // The designs fade the map into the night under the top controls.
+        com.gaja.app.ui.components.TopFog(androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 186.dp)
         Column(Modifier.statusBarsPadding().padding(top = 12.dp)) {
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 SearchBar(onSearch, Modifier.weight(1f))
@@ -289,35 +293,7 @@ private fun NearbySheet(
         LazyColumn {
             items(departures.filter { filter == null || it.line.mode == filter }) { d ->
                 HorizontalDivider(color = Stroke)
-                Row(Modifier.fillMaxWidth().height(57.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LineChip(d.line, size = 23.dp, wide = true)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(d.headsign, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(Modifier.height(2.dp))
-                        MetaText(d.detail, color = TextTertiary, style = MaterialTheme.typography.bodySmall)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            // The live mark only for real stop-display times, never for sample data.
-                            if (d.live) {
-                                Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                            }
-                            Text(buildAnnotatedString {
-                                if (d.minutes == 0) withStyle(Numbers.ListUnit.toSpanStyle()) { append("Now") }
-                                else {
-                                    withStyle(Numbers.List.toSpanStyle()) { append("${d.minutes}") }
-                                    withStyle(Numbers.ListUnit.toSpanStyle()) { append(" min") }
-                                }
-                            }, color = if (d.live) Accent else TextSecondary)
-                        }
-                        if (d.nextMinutes.isNotEmpty()) {
-                            Spacer(Modifier.height(2.dp))
-                            MetaText("then " + d.nextMinutes.joinToString(" · ") + " min", color = TextTertiary, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
+                com.gaja.app.ui.components.DepartureRow(d)
             }
         }
     }

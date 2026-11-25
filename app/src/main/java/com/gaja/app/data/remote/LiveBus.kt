@@ -2,9 +2,11 @@ package com.gaja.app.data.remote
 
 import com.gaja.app.data.PathParser
 import com.gaja.app.data.PlaceNames
+import com.gaja.app.domain.BusArrival
 import com.gaja.app.domain.Departure
 import com.gaja.app.domain.Geo
 import com.gaja.app.domain.LatLng
+import com.gaja.app.domain.Leg
 import com.gaja.app.domain.Mode
 import com.gaja.app.domain.Route
 import kotlinx.coroutines.Dispatchers
@@ -98,27 +100,46 @@ class LiveBusRepository(
     }
 
     /**
-     * Minutes until the bus each route starts with reaches its boarding stop, for Seoul routes,
-     * keyed by route id. The first bus the rider can still reach on foot is used.
+     * The buses each route starts with, for Seoul routes, keyed by route id: the ones the rider can
+     * still reach on foot, soonest first.
      */
-    suspend fun waits(routes: List<Route>): Map<String, Int> {
+    suspend fun waits(routes: List<Route>): Map<String, List<BusArrival>> {
         val firsts = routes.mapNotNull { r ->
             val i = r.legs.indexOfFirst { it.mode != Mode.WALK }
-            val leg = r.legs.getOrNull(i)?.takeIf { it.mode == Mode.BUS } ?: return@mapNotNull null
-            val routeId = leg.routeId?.takeIf { it.startsWith("1") } ?: return@mapNotNull null
-            val stopId = leg.fromId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            Triple(r.id, routeId to stopId, r.legs.take(i).sumOf { it.minutes })
+            r.legs.getOrNull(i)?.takeIf { it.mode == Mode.BUS }?.let { r.id to (it to r.legs.take(i).sumOf { l -> l.minutes }) }
         }
-        val byRoute = coroutineScope {
-            firsts.map { it.second.first }.distinct().map { id ->
-                async { id to withTimeoutOrNull(8_000) { runCatching { arrivalsOn(id) }.getOrNull() } }
-            }.awaitAll().toMap()
+        val all = coroutineScope {
+            firsts.map { (id, lw) -> async { id to arrivals(lw.first, lw.second) } }.awaitAll()
         }
-        return firsts.mapNotNull { (routeKey, ids, walk) ->
-            val item = byRoute[ids.first]?.firstOrNull { it.str("stId") == ids.second } ?: return@mapNotNull null
-            val next = listOfNotNull(arrivalMinutes(item.str("arrmsg1")), arrivalMinutes(item.str("arrmsg2")))
-            next.firstOrNull { it >= walk }?.let { routeKey to it }
-        }.toMap()
+        return all.mapNotNull { (id, a) -> a?.takeIf { it.isNotEmpty() }?.let { id to it } }.toMap()
+    }
+
+    /**
+     * The next buses of a bus [leg] at its boarding stop, reachable [after] minutes from now (the
+     * trip so far), with seats where the feed has them; null when the route isn't a Seoul route.
+     */
+    suspend fun arrivals(leg: Leg, after: Int = 0): List<BusArrival>? {
+        if (leg.mode != Mode.BUS) return null
+        val routeId = leg.routeId?.takeIf { it.startsWith("1") } ?: return null
+        val stopId = leg.fromId?.takeIf { it.isNotBlank() } ?: return null
+        val items = withTimeoutOrNull(8_000) { runCatching { arrivalsOn(routeId) }.getOrNull() } ?: return null
+        val item = items.firstOrNull { it.str("stId") == stopId } ?: return emptyList()
+        return upcoming(item).filter { it.minutes >= after }
+    }
+
+    /** The two buses on the stop display, then two more a scheduled interval apart. */
+    private fun upcoming(item: JsonObject): List<BusArrival> {
+        val live = (1..2).mapNotNull { n ->
+            val msg = item.str("arrmsg$n")
+            val m = arrivalMinutes(msg) ?: return@mapNotNull null
+            BusArrival(
+                m, stopsAway(msg), seatsLeft(item, n), crowding(item, n),
+                lowFloor = item.str("busType$n") == "1", lastBus = item.str("isLast$n") == "1",
+            )
+        }
+        val term = item.str("term").toIntOrNull()?.takeIf { it in 2..60 } ?: return live
+        val last = live.lastOrNull()?.minutes ?: return live
+        return live + (1..2).map { BusArrival(last + it * term, estimated = true) }
     }
 
     private suspend fun stopsNear(at: LatLng, radius: Int): List<BusStop> {
@@ -156,12 +177,44 @@ class LiveBusRepository(
         val name = it.str("rtNm").ifBlank { return null }
         val line = PathParser.lineOf(name, it.str("busRouteId"))
         val toward = names.value.english(it.str("adirection").ifBlank { it.str("nxtStn") })
-        val crowd = when (it.str("congestion1")) { "3" -> "Seats free"; "4" -> "Standing room"; "5", "6" -> "Crowded"; else -> null }
+        val crowd = upcoming(it).firstOrNull()?.seatLabel
         return Departure(
             line, if (toward.isBlank()) stop.name else "toward $toward",
             listOfNotNull(stop.name, crowd).joinToString(" · "),
-            minutes, listOfNotNull(arrivalMinutes(it.str("arrmsg2"))), live = true,
+            minutes, upcoming(it).drop(1).filterNot { a -> a.estimated }.map { a -> a.minutes },
+            live = true,
         )
+    }
+
+    /**
+     * Free seats on the [n]th bus, where the feed counts them: remndrNmpr, or rerdieDiv 1 (red
+     * wide-area buses), whose rerideNum is then the seats left. Gyeonggi buses send rerdieDiv 2
+     * with 0 when they have no count, so that is left out. City buses send rerdieDiv 4 with the
+     * riders on board, which says nothing about seats without the bus's layout: see [crowding].
+     */
+    private fun seatsLeft(it: JsonObject, n: Int): Int? {
+        it.str("remndrNmpr$n").toIntOrNull()?.takeIf { s -> s > 0 }?.let { s -> return s }
+        // The stop endpoint names these rerdieDiv/rerideNum; the route endpoint rerdie_Div/reride_Num.
+        val div = it.str("rerdieDiv$n").ifBlank { it.str("rerdie_Div$n") }
+        val num = it.str("rerideNum$n").ifBlank { it.str("reride_Num$n") }.toIntOrNull() ?: return null
+        return when {
+            div == "1" -> num
+            // On Seoul's own buses div 2 is a rider count; only express and Gyeonggi buses count seats.
+            div == "2" && num > 0 && it.str("routeType") in setOf("6", "7", "8") -> num
+            it.str("full$n") == "1" -> 0
+            else -> null
+        }
+    }
+
+    /**
+     * How full the bus is, 3 roomy / 4 normal / 5 crowded / 6 very crowded → 1, 2, 3. The stop
+     * endpoint sends it as congestion; the route endpoint has no such field and sends the level as
+     * reride_Num with rerdie_Div 4.
+     */
+    private fun crowding(it: JsonObject, n: Int): Int? {
+        val level = it.str("congestion$n").takeIf { c -> c.isNotBlank() && c != "0" }
+            ?: it.str("reride_Num$n").takeIf { _ -> it.str("rerdie_Div$n") == "4" }
+        return when (level) { "3" -> 1; "4" -> 2; "5", "6" -> 3; else -> null }
     }
 
     /** The response's itemList; a single result may come back as an object instead of a list. */
@@ -198,6 +251,9 @@ class LiveBusRepository(
             if (Regex("^\\d+초").containsMatchIn(m)) return 0
             return null
         }
+
+        /** Stops still to go from a stop-display message: "6분후[2번째 전]" → 2. */
+        fun stopsAway(msg: String?): Int? = Regex("\\[(\\d+)번째 전]").find(msg.orEmpty())?.groupValues?.get(1)?.toInt()
 
         fun create(json: Json, apiKey: String, debug: Boolean, names: Lazy<PlaceNames>): LiveBusRepository {
             val client = OkHttpClient.Builder().apply {

@@ -36,4 +36,9 @@ object GajaIcons {
     val Live @Composable get() = v(R.drawable.ic_live)
     val Layers @Composable get() = v(R.drawable.ic_layers)
     val Share @Composable get() = v(R.drawable.ic_share)
+    val Bookmark @Composable get() = v(R.drawable.ic_bookmark)
+    val Gauge @Composable get() = v(R.drawable.ic_gauge)
+    val Globe @Composable get() = v(R.drawable.ic_globe)
+    val Moon @Composable get() = v(R.drawable.ic_dark_mode)
+    val Crowding @Composable get() = v(R.drawable.ic_crowding)
 }

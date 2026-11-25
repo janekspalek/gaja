@@ -3,6 +3,7 @@ package com.gaja.app.ui.trip
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.graphicsLayer
@@ -184,6 +185,8 @@ fun TripScreen(route: Route, destination: Place, locations: Flow<LatLng>, onEnd:
             padding = PaddingValues(top = 160.dp, bottom = stops[sheet.stop.coerceAtMost(1)]),
             controller = map,
         )
+        // The designs fade the map into the night under the top controls.
+        com.gaja.app.ui.components.TopFog(androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 206.dp)
 
         InstructionCard(sim, step, destination, Modifier.statusBarsPadding().padding(16.dp))
 

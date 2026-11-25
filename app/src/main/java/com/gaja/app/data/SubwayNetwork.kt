@@ -72,7 +72,117 @@ class SubwayNetwork(private val data: Data) {
             }
     }
 
-    fun fill(routes: List<Route>): List<Route> = routes.map { r -> r.copy(legs = r.legs.map(::fill)) }
+    /** One direction from a platform: the next station, and the end of the line that way (null on a loop). */
+    data class Direction(val next: String, val nextKo: String, val end: String?)
+
+    /** A station as one place, however many lines stop there. [key] is its bare Korean name. */
+    data class NetworkStation(
+        val key: String, val name: String, val nameKo: String, val location: LatLng,
+        val codes: List<String>, val lines: List<String>, val directions: Map<String, List<Direction>>,
+    )
+
+    private val byKey: Map<String, List<String>> by lazy {
+        data.stations.entries.groupBy({ bareName(it.value.name) }, { it.key })
+    }
+
+    /** One drawn stretch of a line, station to station in order. */
+    data class MapLine(val line: String, val points: List<LatLng>)
+    /** A station dot on the map; [lines] has more than one entry at transfer stations. */
+    data class MapStation(val name: String, val location: LatLng, val lines: List<String>)
+    data class MapData(val lines: List<MapLine>, val stations: List<MapStation>)
+
+    /** The whole network for drawing over the base map. */
+    val mapData: MapData by lazy {
+        // Same name, same place: one dot. Some names repeat far apart (양평 on Line 5 and on the
+        // Gyeongui–Jungang line), so codes only merge within 600 m.
+        val at = mutableMapOf<String, LatLng>() // code → its station's dot
+        val stations = byKey.values.flatMap { codes ->
+            val groups = mutableListOf<MutableList<String>>()
+            codes.forEach { c ->
+                val s = data.stations.getValue(c)
+                groups.firstOrNull { g -> data.stations.getValue(g[0]).let { Geo.distanceMeters(LatLng(it.lat, it.lng), LatLng(s.lat, s.lng)) } < 600 }
+                    ?.add(c) ?: groups.add(mutableListOf(c))
+            }
+            groups.map { g ->
+                val ss = g.map { data.stations.getValue(it) }
+                val dot = LatLng(ss.map { it.lat }.average(), ss.map { it.lng }.average())
+                g.forEach { at[it] = dot }
+                MapStation((ss.firstNotNullOfOrNull { it.en } ?: bareName(ss[0].name)).removeSuffix(" Station"), dot, ss.map { it.line }.distinct())
+            }
+        }
+        // Every line passes through the shared dot, so lines meet at transfer stations.
+        val lines = data.chains.flatMap { (line, chains) ->
+            chains.mapNotNull { c -> c.mapNotNull { at[it] }.takeIf { it.size >= 2 }?.let { MapLine(line, it) } }
+        }
+        MapData(lines, stations)
+    }
+
+    /** Every station by its bare Korean name ("강남"), or null if no line stops there. */
+    fun station(key: String): NetworkStation? {
+        val codes = byKey[bareName(key)] ?: return null
+        val first = data.stations.getValue(codes.first())
+        val lines = codes.map { data.stations.getValue(it).line }.distinct()
+        val dirs = lines.associateWith { line ->
+            codes.filter { data.stations.getValue(it).line == line }.flatMap { directions(line, it) }
+                .distinctBy { it.next }
+        }
+        return NetworkStation(
+            bareName(first.name), first.en ?: first.name, bareName(first.name),
+            LatLng(codes.map { data.stations.getValue(it).lat }.average(), codes.map { data.stations.getValue(it).lng }.average()),
+            codes, lines, dirs,
+        )
+    }
+
+    /** The station a stop is: by Korean name ("강남역", "양재(서초구청)"), else the nearest within [maxMeters]. */
+    fun find(name: String?, location: LatLng?, maxMeters: Double = 400.0): NetworkStation? {
+        name?.let { n -> station(n)?.let { return it } }
+        val at = location ?: return null
+        val nearest = data.stations.values.minByOrNull { Geo.distanceMeters(LatLng(it.lat, it.lng), at) } ?: return null
+        return if (Geo.distanceMeters(LatLng(nearest.lat, nearest.lng), at) <= maxMeters) station(nearest.name) else null
+    }
+
+    /** From [code] on [line]: each neighbour, and the station the line ends at going that way. */
+    private fun directions(line: String, code: String): List<Direction> {
+        val adj = graph[line] ?: return emptyList()
+        return adj[code].orEmpty().map { n ->
+            val next = data.stations.getValue(n)
+            Direction(next.en ?: next.name, bareName(next.name), end(adj, code, n)?.let { e -> data.stations.getValue(e).let { it.en ?: it.name } })
+        }
+    }
+
+    /**
+     * Where the line ends heading from [from] through [via]: the farthest station reachable without
+     * turning back. Null when [from] can be reached again, i.e. on Line 2's loop.
+     */
+    private fun end(adj: Map<String, Set<String>>, from: String, via: String): String? {
+        val dist = mutableMapOf(via to 0)
+        val queue = ArrayDeque(listOf(via))
+        while (queue.isNotEmpty()) {
+            val cur = queue.removeFirst()
+            for (n in adj[cur].orEmpty()) {
+                if (n == from) { if (cur != via) return null else continue }
+                if (n !in dist) { dist[n] = dist.getValue(cur) + 1; queue.addLast(n) }
+            }
+        }
+        return dist.maxByOrNull { it.value }?.key
+    }
+
+    /** Where a subway [leg]'s train is heading, by the station at the end of the line ("Sinsa"); null on Line 2's loop. */
+    fun toward(leg: Leg): String? {
+        if (leg.mode != Mode.SUBWAY) return null
+        val line = leg.line?.key ?: return null
+        val adj = graph[line] ?: return null
+        val a = resolve(leg.fromId, leg.from.local ?: leg.from.name, line) ?: return null
+        val b = resolve(leg.toId, leg.to.local ?: leg.to.name, line) ?: return null
+        val next = shortestPath(adj, a, b)?.getOrNull(1) ?: return null
+        end(adj, a, next)?.let { e -> return data.stations.getValue(e).let { it.en ?: bareName(it.name) }.removeSuffix(" Station") }
+        // Line 2's loop: codes rise clockwise (City Hall 201 → Euljiro → ... → Gangnam 222), the outer circle.
+        val (x, y) = (a.toIntOrNull() ?: return null) to (next.toIntOrNull() ?: return null)
+        val clockwise = (y - x == 1) || (x == 243 && y == 201)
+        return if (clockwise) "Outer circle" else "Inner circle"
+    }
+
+    fun fill(routes: List<Route>): List<Route> =routes.map { r -> r.copy(legs = r.legs.map(::fill)) }
 
     fun fill(leg: Leg): Leg {
         if (leg.mode != Mode.SUBWAY || leg.stopsKnown) return leg
