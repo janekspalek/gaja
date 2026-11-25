@@ -22,6 +22,8 @@ class RemoteTransitRepository(
     private val parser: PathParser,
     private val apiKey: String,
     private val fallback: TransitRepository, // sample departures still come from the mock
+    private val shapes: RouteShapeRepository? = null, // fills bus legs with every stop and the street path
+    private val subway: Lazy<com.gaja.app.data.SubwayNetwork>? = null, // fills subway legs with stations (lines 1–8)
 ) : TransitRepository {
 
     private val routeCache = mutableMapOf<String, RouteResult>()
@@ -47,7 +49,9 @@ class RemoteTransitRepository(
                 RoutePreference.SUBWAY -> api.pathSubway(sx, sy, ex, ey, apiKey)
                 RoutePreference.BUS -> api.pathBus(sx, sy, ex, ey, apiKey)
             }.string()
-            RouteResult(from, to, parser.parseRoutes(raw, from, to)).also { routeCache[key] = it }
+            val routes = parser.parseRoutes(raw, from, to)
+            val withBuses = shapes?.enrich(routes) ?: routes
+            RouteResult(from, to, subway?.value?.fill(withBuses) ?: withBuses).also { routeCache[key] = it }
         }
     }
 

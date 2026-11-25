@@ -25,6 +25,7 @@ import com.mapbox.maps.extension.compose.MapboxMap
 import com.mapbox.maps.extension.compose.annotation.ViewAnnotation
 import com.mapbox.maps.viewannotation.viewAnnotationOptions
 import com.mapbox.maps.viewannotation.geometry
+import com.mapbox.maps.viewannotation.annotationAnchor
 import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
 import com.mapbox.maps.extension.compose.style.MapStyle
 import com.mapbox.maps.extension.style.expressions.generated.Expression
@@ -99,6 +100,14 @@ fun MapboxGajaMap(
             ViewAnnotation(
                 options = viewAnnotationOptions { geometry(u.point()); allowOverlap(true) },
             ) { UserPuck() }
+        }
+        content.destination?.let { d ->
+            ViewAnnotation(
+                options = viewAnnotationOptions {
+                    geometry(d.point()); allowOverlap(true)
+                    annotationAnchor { anchor(com.mapbox.maps.ViewAnnotationAnchor.BOTTOM) }
+                },
+            ) { DestinationPin() }
         }
         content.markers.forEach { m ->
             ViewAnnotation(
@@ -217,7 +226,7 @@ private fun ensureLayers(mapView: MapView) {
 private fun pushData(mapView: MapView, content: MapContent) {
     val style = mapView.mapboxMap.style ?: return
     val lineFeatures = content.legs.mapIndexed { i, leg ->
-        Feature.fromGeometry(LineString.fromLngLats(leg.stops.map { it.location.point() })).apply {
+        Feature.fromGeometry(LineString.fromLngLats(leg.drawPath.map { it.point() })).apply {
             addStringProperty("color", leg.color().hex())
             addStringProperty("mode", if (leg.mode == Mode.WALK) "walk" else "ride")
             addNumberProperty("opacity", if (content.activeLeg >= 0 && i < content.activeLeg) 0.35 else 1.0)
@@ -231,7 +240,7 @@ private fun pushData(mapView: MapView, content: MapContent) {
                     if (end) "#FFFFFF" else "#0A0C10", if (end) 3.0 else 1.5))
             }
         }
-        content.destination?.let { add(point(it, Accent.hex(), 8.0, "#0A0C10", 3.0, glow = 18.0)) }
+        // The destination is a Compose pin ([DestinationPin]), like the user puck.
         // The user location is a Compose overlay ([UserPuck]) so its halo renders on every GPU.
         content.vehicle?.let {
             val c = content.legs.getOrNull(content.activeLeg)?.color() ?: Accent

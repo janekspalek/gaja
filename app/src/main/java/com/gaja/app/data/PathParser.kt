@@ -5,6 +5,7 @@ import com.gaja.app.data.remote.LocationDto
 import com.gaja.app.data.remote.PathItemDto
 import com.gaja.app.data.remote.PathLegDto
 import com.gaja.app.data.remote.itemsOf
+import com.gaja.app.domain.BusType
 import com.gaja.app.domain.Geo
 import com.gaja.app.domain.LatLng
 import com.gaja.app.domain.Leg
@@ -81,8 +82,9 @@ class PathParser(private val json: Json) {
             walk(here, board)?.let(legs::add)
             val stops = ride.stops?.map { Stop(it.name, LatLng(it.y.toDouble(), it.x.toDouble())) }
                 ?.takeIf { it.size >= 2 } ?: listOf(board, alight)
-            val line = lineOf(ride.routeNm)
-            legs += Leg(line.mode, line, board, alight, stops, pathLength(stops).toInt(), minutes = 0)
+            val line = lineOf(ride.routeNm, ride.routeId)
+            legs += Leg(line.mode, line, board, alight, stops, pathLength(stops).toInt(), minutes = 0,
+                routeId = ride.routeId, fromId = ride.fid, toId = ride.tid)
             here = alight
         }
         walk(here, Stop(destination.name, destination.location))?.let(legs::add)
@@ -139,14 +141,17 @@ class PathParser(private val json: Json) {
         private val subwayNames = listOf("신분당", "수인분당", "경의중앙", "공항철도", "경춘", "우이신설")
 
         /** "2호선", "수도권2호선", "신분당선" → subway line; anything else → bus number. */
-        fun lineOf(routeNm: String): Line {
+        fun lineOf(routeNm: String, routeId: String? = null): Line {
             val name = routeNm.removePrefix("수도권").trim()
             subwayNames.firstOrNull { name.startsWith(it) }?.let { return Line(Mode.SUBWAY, it, it) }
             Regex("^(\\d)호선").find(name)?.let {
                 val n = it.groupValues[1]
                 return Line(Mode.SUBWAY, n, n)
             }
-            return Line(Mode.BUS, name, name)
+            // "P9601퇴양주" (evening run to Yangju) shows as "P9601"; "강남01" keeps its district name.
+            val label = if (name.firstOrNull()?.isLetterOrDigit() == true && name.first() !in '가'..'힣')
+                name.replace(Regex("[가-힣]+$"), "").ifBlank { name } else name
+            return Line(Mode.BUS, name, label, BusType.of(name, routeId))
         }
     }
 }

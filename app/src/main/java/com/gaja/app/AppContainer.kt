@@ -28,7 +28,11 @@ class AppContainer(context: Context) {
 
     val transit: TransitRepository =
         if (usingMock) mock
-        else RemoteTransitRepository(SeoulPathApi.create(json, BuildConfig.DEBUG), parser, BuildConfig.SEOUL_API_KEY, mock)
+        else RemoteTransitRepository(
+            SeoulPathApi.create(json, BuildConfig.DEBUG), parser, BuildConfig.SEOUL_API_KEY, mock,
+            com.gaja.app.data.remote.RouteShapeRepository.create(json, BuildConfig.SEOUL_API_KEY, context.cacheDir, BuildConfig.DEBUG),
+            lazy { com.gaja.app.data.SubwayNetwork.load(context.assets.open("subway/stations.json").bufferedReader().use { it.readText() }, json) },
+        )
 
     val location = LocationProvider(context)
 

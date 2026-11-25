@@ -95,7 +95,7 @@ fun RouteOptionsScreen(
 ) {
     val routes = state.routes
     val loaded = routes as? RoutesState.Loaded
-    val fromName = loaded?.result?.from?.name ?: state.from?.name ?: "Current location"
+    val fromName = loaded?.result?.from?.name ?: state.from?.name ?: if (state.outsideSeoul) "Seoul City Hall" else "Current location"
     val toName = loaded?.result?.to?.name ?: state.to?.name ?: ""
     val preview = loaded?.result?.routes?.firstOrNull()
 
@@ -144,7 +144,11 @@ fun RouteOptionsScreen(
         item {
             Box(Modifier.fillMaxWidth().height(142.dp).clip(RoundedCornerShape(22.dp)).border(1.dp, Stroke, RoundedCornerShape(22.dp))) {
                 GajaMap(
-                    content = MapContent(legs = preview?.legs.orEmpty(), destination = loaded?.result?.to?.location),
+                    content = MapContent(
+                        legs = preview?.legs.orEmpty(), destination = loaded?.result?.to?.location,
+                        // Show "you are here" at the start when the trip begins at the current location.
+                        user = if (state.from == null && !state.outsideSeoul) loaded?.result?.from?.location else null,
+                    ),
                     camera = MapCamera.Fit(emptyList(), pitch = 45.0, bearing = -15.0, token = preview.hashCode()),
                     modifier = Modifier.fillMaxSize(),
                     interactive = false,
@@ -266,7 +270,7 @@ fun LegsSummary(route: Route) {
                     LineChip(leg.line!!, size = 24.dp)
                     if (route.transitLegs.size == 1) {
                         Spacer(Modifier.width(6.dp))
-                        Text(if (leg.stopCount == 1) "1 stop" else "${leg.stopCount} stops", color = TextTertiary, style = MaterialTheme.typography.bodySmall)
+                        Text(if (!leg.stopsKnown) "${leg.minutes} min" else "${leg.stopCount} stops", color = TextTertiary, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

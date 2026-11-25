@@ -146,7 +146,7 @@ private fun Explore(
     var recenter by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize()) {
         GajaMap(
-            content = MapContent(user = state.userLocation),
+            content = MapContent(user = state.seoulUser),
             camera = MapCamera.Center(state.mapCenter, zoom = 15.2, pitch = 55.0, token = recenter),
             modifier = Modifier.fillMaxSize(),
             padding = PaddingValues(top = 180.dp, bottom = 360.dp),
@@ -177,6 +177,10 @@ private fun Explore(
                     ?: ShortcutChip("Work", workIcon, "Set", trailingAccent = true) { onSetSlot(SavedKind.WORK) }
                 shortcuts.forEach { p -> ShortcutChip(p.name, GajaIcons.Place) { onPlace(p) } }
             }
+            if (state.outsideSeoul) {
+                Spacer(Modifier.height(10.dp))
+                OutsideSeoulNote(Modifier.padding(horizontal = 16.dp))
+            }
         }
         Column(Modifier.align(Alignment.BottomCenter)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Bottom) {
@@ -186,7 +190,7 @@ private fun Explore(
                     RoundIconButton(GajaIcons.MyLocation, "My location", { recenter++ }, tint = Accent)
                 }
             }
-            NearbySheet(state.nearby, usingMock) { onStation("gangnam") }
+            NearbySheet(state.nearby, nearbySubtitle(state)) { state.nearbyStation?.let { onStation(it.id) } }
         }
     }
 }
@@ -230,7 +234,7 @@ private fun ShortcutChip(text: String, icon: ImageVector, trailing: String? = nu
 }
 
 @Composable
-private fun NearbySheet(departures: List<Departure>, usingMock: Boolean, onStation: () -> Unit) {
+private fun NearbySheet(departures: List<Departure>, subtitle: String, onStation: () -> Unit) {
     var filter by remember { mutableStateOf<Mode?>(null) }
     Column(
         Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Sheet),
@@ -239,7 +243,7 @@ private fun NearbySheet(departures: List<Departure>, usingMock: Boolean, onStati
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onStation)) {
                 Text("Nearby", style = MaterialTheme.typography.headlineMedium)
-                MetaText("Gangnam Station · 2 min walk  ›", color = TextTertiary)
+                MetaText(subtitle, color = TextTertiary)
             }
             Row(Modifier.height(35.dp).clip(RoundedCornerShape(12.dp)).background(Card).padding(4.dp)) {
                 listOf(null to "All", Mode.SUBWAY to "Subway", Mode.BUS to "Bus").forEach { (m, label) ->
@@ -346,5 +350,34 @@ private fun LivePill(count: Int) {
         Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(8.dp))
         Text("Live · $count vehicles nearby", color = TextPrimary, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** "Gangnam Station · 2 min walk  ›", or the distance when the closest sample station is far away. */
+private fun nearbySubtitle(state: JourneyState): String {
+    val st = state.nearbyStation ?: return ""
+    val d = state.nearbyDistanceMeters ?: 0.0
+    val name = if (st.name.endsWith("Station")) st.name else "${st.name} Station"
+    // Streets are rarely straight: assume 30% detour at 80 m a minute.
+    val walk = kotlin.math.ceil(d * 1.3 / 80.0).toInt().coerceAtLeast(1)
+    val where = if (walk <= 30) "$walk min walk" else "%.1f km away".format(d / 1000.0)
+    return "$name · $where  ›"
+}
+
+/** Shown when the location fix is outside Seoul: trips then start at Seoul City Hall. */
+@Composable
+private fun OutsideSeoulNote(modifier: Modifier = Modifier) {
+    Row(
+        modifier.clip(RoundedCornerShape(16.dp)).background(Card.copy(alpha = 0.96f))
+            .border(1.dp, Stroke, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(GajaIcons.Place, null, tint = Accent, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text("You're outside Seoul", style = MaterialTheme.typography.labelLarge)
+            MetaText("Gaja covers Seoul, so trips start at Seoul City Hall.", color = TextTertiary,
+                style = MaterialTheme.typography.bodySmall)
+        }
     }
 }

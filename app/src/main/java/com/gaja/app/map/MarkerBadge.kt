@@ -53,3 +53,23 @@ fun UserPuck() {
         )
     }
 }
+
+/** Destination: a glowing accent teardrop pin with a dark centre. Anchor its bottom tip on the point. */
+@Composable
+fun DestinationPin() {
+    androidx.compose.foundation.Canvas(
+        Modifier.size(width = 30.dp, height = 40.dp)
+            .glow(Accent, radius = 10.dp, cornerRadius = 15.dp, alpha = 0.45f),
+    ) {
+        val w = size.width; val h = size.height; val r = w / 2f
+        val pin = androidx.compose.ui.graphics.Path().apply {
+            moveTo(r, h)
+            cubicTo(r * 0.55f, h * 0.78f, 0f, h * 0.55f, 0f, r)
+            arcTo(androidx.compose.ui.geometry.Rect(0f, 0f, w, w), 180f, 180f, false)
+            cubicTo(w, h * 0.55f, r * 1.45f, h * 0.78f, r, h)
+            close()
+        }
+        drawPath(pin, Accent)
+        drawCircle(Background, radius = r * 0.36f, center = androidx.compose.ui.geometry.Offset(r, r))
+    }
+}

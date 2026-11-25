@@ -133,7 +133,7 @@ private fun LegRow(leg: Leg, onStation: (com.gaja.app.domain.Stop) -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 val next = leg.stops.getOrNull(1)?.name
                 MetaText(buildString {
-                    append("${leg.stopCount} stop${if (leg.stopCount == 1) "" else "s"} · ${leg.minutes} min")
+                    append(if (leg.stopsKnown) "${leg.stopCount} stop${if (leg.stopCount == 1) "" else "s"} · ${leg.minutes} min" else "${leg.minutes} min")
                     if (next != null && leg.stops.size > 2) append(" · toward $next")
                 }, color = TextTertiary)
                 if (leg.stops.size > 2) {

@@ -53,6 +53,9 @@ data class JourneyState(
     val homeMinutes: Int? = null,
     val workMinutes: Int? = null,
     val rides: List<Ride> = emptyList(),
+    /** Station the Nearby panel shows: the sample station closest to the user. */
+    val nearbyStation: com.gaja.app.domain.Station? = null,
+    val nearbyDistanceMeters: Double? = null,
 ) {
     fun waitMinutes(route: Route): Int? = sampleWaitMinutes(route, nearby)
 
@@ -61,8 +64,13 @@ data class JourneyState(
     fun isStationSaved(id: String) = saved.any { it.stationId == id }
     fun isPlaceSaved(placeId: String) = saved.any { it.place.id == placeId }
 
-    /** Where the map centres when idle. */
-    val mapCenter: LatLng get() = userLocation ?: Geo.SeoulCityHall
+    /** The app only covers Seoul: a fix elsewhere (or abroad) is not used as a trip start. */
+    val outsideSeoul: Boolean get() = userLocation?.let { !Geo.isInSeoul(it) } ?: false
+    /** The user's location when it is inside Seoul, for drawing "you are here". */
+    val seoulUser: LatLng? get() = userLocation?.takeIf { Geo.isInSeoul(it) }
+
+    /** Where the map centres and trips start: the user in Seoul, else Seoul City Hall. */
+    val mapCenter: LatLng get() = seoulUser ?: Geo.SeoulCityHall
 }
 
 /**
@@ -76,6 +84,7 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
     private var routesJob: Job? = null
     private var commuteJob: Job? = null
     private var commuteKey: Any? = null
+    private var nearbyJob: Job? = null
 
     val usingMock get() = container.usingMock
 
@@ -91,15 +100,13 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
                 _state.update { st -> st.copy(recents = (st.recents + trips.map { RecentTrip(it.from, it.to) }).distinct().take(10)) }
             }
         }
-        viewModelScope.launch {
-            runCatching { repo.nearbyDepartures() }.onSuccess { d -> _state.update { it.copy(nearby = d) } }
-        }
+        refreshNearby()
     }
 
     fun refreshLocation() {
         _state.update { it.copy(locationPermission = container.location.hasPermission()) }
         viewModelScope.launch {
-            container.location.current()?.let { loc -> _state.update { it.copy(userLocation = loc) }; refreshCommutes() }
+            container.location.current()?.let { loc -> _state.update { it.copy(userLocation = loc) }; refreshCommutes(); refreshNearby() }
         }
     }
 
@@ -153,6 +160,22 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
             else store.add(station.asPlace(), station.id)
         }
     }
+    // ---- Nearby ----
+    /** Points the Nearby panel at the closest station and loads its departures (sample data). */
+    private fun refreshNearby() {
+        val loc = _state.value.mapCenter
+        nearbyJob?.cancel()
+        nearbyJob = viewModelScope.launch {
+            val st = container.stations.near(loc, maxMeters = Double.MAX_VALUE) ?: return@launch
+            // Gangnam has a richer board with bus stops; other stations list their own trains.
+            val deps = if (st.id == "gangnam") runCatching { repo.nearbyDepartures() }.getOrDefault(emptyList()) else emptyList()
+            val board = deps.ifEmpty {
+                st.departures.map { Departure(it.line, it.headsign, it.direction, it.minutes, it.nextMinutes) }
+            }
+            _state.update { it.copy(nearbyStation = st, nearbyDistanceMeters = Geo.distanceMeters(loc, st.location), nearby = board) }
+        }
+    }
+
     // ---- Commute times ----
     /** Looks up the fastest trip to Home and Work from where the user is now. */
     private fun refreshCommutes() {
@@ -192,7 +215,7 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
     private fun reloadIfReady() { if (_state.value.to != null) loadRoutes() }
 
     fun currentLocationPlace(): Place =
-        Place("current", "Current location", location = _state.value.mapCenter)
+        Place("current", if (_state.value.outsideSeoul) "Seoul City Hall" else "Current location", location = _state.value.mapCenter)
 
     private fun loadRoutes() {
         val s = _state.value

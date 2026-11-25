@@ -177,7 +177,7 @@ fun GajaNavHost(container: AppContainer) {
             station?.let { st ->
                 StationScreen(
                     station = st,
-                    user = state.userLocation,
+                    user = state.seoulUser,
                     saved = state.isStationSaved(st.id),
                     onBack = { nav.popBackStack() },
                     onToggleSaved = { vm.toggleStation(st) },
