@@ -155,7 +155,7 @@ fun RouteOptionsScreen(
             RoutesState.Idle, RoutesState.Loading -> items(3) { SkeletonCard() }
             is RoutesState.Failed -> item { ErrorState(routes.error, onRetry, Modifier.fillMaxWidth()) }
             is RoutesState.Loaded -> items(routes.result.routes, key = { it.id }) { r ->
-                RouteCard(r, state.departAt, highlighted = r === routes.result.routes.first()) { onOpen(r) }
+                RouteCard(r, state.departAt, state.waitMinutes(r), highlighted = r === routes.result.routes.first()) { onOpen(r) }
             }
         }
     }
@@ -205,7 +205,7 @@ private fun Endpoint(origin: Boolean, label: String, value: String, onClick: () 
 }
 
 @Composable
-fun RouteCard(route: Route, departAt: java.time.LocalTime, highlighted: Boolean, onClick: () -> Unit) {
+fun RouteCard(route: Route, departAt: java.time.LocalTime, waitMinutes: Int?, highlighted: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     Column(
         Modifier.fillMaxWidth()
@@ -225,7 +225,15 @@ fun RouteCard(route: Route, departAt: java.time.LocalTime, highlighted: Boolean,
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp), modifier = Modifier.weight(1f))
             route.tags.firstOrNull()?.let { Tag(it.label()) }
         }
-        LegsSummary(route)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { LegsSummary(route) }
+            waitMinutes?.let { w ->
+                Spacer(Modifier.width(8.dp))
+                Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("in $w min", color = Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { LegBar(route) }
             if (route.estimatedFareWon > 0) {
@@ -258,7 +266,7 @@ fun LegsSummary(route: Route) {
                     LineChip(leg.line!!, size = 24.dp)
                     if (route.transitLegs.size == 1) {
                         Spacer(Modifier.width(6.dp))
-                        Text("${leg.stopCount} stops", color = TextTertiary, style = MaterialTheme.typography.bodySmall)
+                        Text(if (leg.stopCount == 1) "1 stop" else "${leg.stopCount} stops", color = TextTertiary, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

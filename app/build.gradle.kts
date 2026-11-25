@@ -8,7 +8,8 @@ plugins {
 
 // Secrets live in local.properties (git-ignored):
 //   MAPBOX_ACCESS_TOKEN=pk....
-//   SEOUL_API_KEY=...   (data.go.kr decoding key)
+//   SEOUL_API_KEY=...   (data.go.kr general authentication key)
+//   USE_MOCK=true       (optional: force sample data)
 val localProps = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -30,7 +31,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("boolean", "USE_MOCK", "true")
+        // Sample data is used when USE_MOCK=true or no SEOUL_API_KEY is set.
+        buildConfigField("boolean", "USE_MOCK", localProp("USE_MOCK").ifBlank { "false" })
         buildConfigField("String", "SEOUL_API_KEY", "\"${localProp("SEOUL_API_KEY")}\"")
         // Mapbox reads its token from this string resource.
         resValue("string", "mapbox_access_token", localProp("MAPBOX_ACCESS_TOKEN"))

@@ -56,6 +56,7 @@ interface SeoulPathApi {
                 .apply {
                     if (debug) addInterceptor(HttpLoggingInterceptor().apply {
                         level = HttpLoggingInterceptor.Level.BASIC
+                        redactQueryParams("serviceKey")
                     })
                 }
                 .build()

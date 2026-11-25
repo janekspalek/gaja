@@ -9,6 +9,9 @@ import com.gaja.app.domain.Geo
 import com.gaja.app.domain.LatLng
 import com.gaja.app.domain.Place
 import com.gaja.app.domain.Route
+import com.gaja.app.domain.Ride
+import com.gaja.app.domain.RideLine
+import com.gaja.app.domain.sampleWaitMinutes
 import com.gaja.app.domain.RoutePreference
 import com.gaja.app.domain.TransitError
 import com.gaja.app.domain.TransitException
@@ -46,7 +49,13 @@ data class JourneyState(
     val recents: List<RecentTrip> = emptyList(),
     val nearby: List<Departure> = emptyList(),
     val saved: List<SavedPlace> = emptyList(),
+    /** Travel time from the user to Home / Work, once known. */
+    val homeMinutes: Int? = null,
+    val workMinutes: Int? = null,
+    val rides: List<Ride> = emptyList(),
 ) {
+    fun waitMinutes(route: Route): Int? = sampleWaitMinutes(route, nearby)
+
     val home: SavedPlace? get() = saved.firstOrNull { it.kind == SavedKind.HOME }
     val work: SavedPlace? get() = saved.firstOrNull { it.kind == SavedKind.WORK }
     fun isStationSaved(id: String) = saved.any { it.stationId == id }
@@ -65,6 +74,8 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<JourneyState> = _state.asStateFlow()
 
     private var routesJob: Job? = null
+    private var commuteJob: Job? = null
+    private var commuteKey: Any? = null
 
     val usingMock get() = container.usingMock
 
@@ -72,7 +83,8 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
 
     init {
         refreshLocation()
-        viewModelScope.launch { store.saved.collect { list -> _state.update { it.copy(saved = list) } } }
+        viewModelScope.launch { store.saved.collect { list -> _state.update { it.copy(saved = list) }; refreshCommutes() } }
+        viewModelScope.launch { store.rides.collect { r -> _state.update { it.copy(rides = r) } } }
         viewModelScope.launch {
             // Recents load once; after that the in-memory list is the source and is written back on change.
             store.recents.first().let { trips ->
@@ -87,7 +99,7 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
     fun refreshLocation() {
         _state.update { it.copy(locationPermission = container.location.hasPermission()) }
         viewModelScope.launch {
-            container.location.current()?.let { loc -> _state.update { it.copy(userLocation = loc) } }
+            container.location.current()?.let { loc -> _state.update { it.copy(userLocation = loc) }; refreshCommutes() }
         }
     }
 
@@ -141,6 +153,40 @@ class JourneyViewModel(private val container: AppContainer) : ViewModel() {
             else store.add(station.asPlace(), station.id)
         }
     }
+    // ---- Commute times ----
+    /** Looks up the fastest trip to Home and Work from where the user is now. */
+    private fun refreshCommutes() {
+        val s = _state.value
+        val key = Triple(s.mapCenter, s.home?.place?.id, s.work?.place?.id)
+        if (key == commuteKey) return
+        commuteKey = key
+        commuteJob?.cancel()
+        _state.update { it.copy(homeMinutes = null, workMinutes = null) }
+        commuteJob = viewModelScope.launch {
+            suspend fun fastest(p: Place?): Int? = p?.let {
+                runCatching { repo.findRoutes(currentLocationPlace(), it, RoutePreference.BEST).routes.minOfOrNull { r -> r.totalMinutes } }.getOrNull()
+            }
+            val home = fastest(s.home?.place)
+            _state.update { it.copy(homeMinutes = home) }
+            val work = fastest(s.work?.place)
+            _state.update { it.copy(workMinutes = work) }
+        }
+    }
+
+    // ---- Rides ----
+    /** Called when the user starts a trip; the Tickets tab lists these with their fares. */
+    fun recordRide(route: Route, to: Place) {
+        val from = (_state.value.routes as? RoutesState.Loaded)?.result?.from?.name ?: "Current location"
+        val ride = Ride(
+            id = java.util.UUID.randomUUID().toString(),
+            startedAtMillis = System.currentTimeMillis(),
+            from = from, to = to.name, minutes = route.totalMinutes, fareWon = route.estimatedFareWon,
+            lines = route.transitLegs.mapNotNull { l -> l.line?.let { RideLine(it.mode, it.key) } },
+        )
+        viewModelScope.launch { store.addRide(ride) }
+    }
+    fun clearRides() { viewModelScope.launch { store.clearRides() } }
+
     fun clearRecents() { _state.update { it.copy(recents = emptyList()) }; viewModelScope.launch { store.setRecents(emptyList()) } }
 
     private fun reloadIfReady() { if (_state.value.to != null) loadRoutes() }

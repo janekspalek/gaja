@@ -110,6 +110,7 @@ fun GajaNavHost(container: AppContainer) {
                 onRename = { sp, label -> vm.rename(sp.id, label) },
                 onRemove = { vm.removeSaved(it.id) },
                 onClearRecents = vm::clearRecents,
+                onClearRides = vm::clearRides,
             )
         }
 
@@ -156,7 +157,7 @@ fun GajaNavHost(container: AppContainer) {
                 LaunchedEffect(Unit) { nav.popBackStack() }
             } else {
                 RouteDetailScreen(route, dest, state.departAt, onBack = { nav.popBackStack() },
-                    onStart = { nav.navigate(Dest.TRIP) }, onStation = ::openStationFor)
+                    onStart = { vm.recordRide(route, dest); nav.navigate(Dest.TRIP) }, onStation = ::openStationFor)
             }
         }
 

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.gaja.app.domain.Place
+import com.gaja.app.domain.Ride
 import com.gaja.app.domain.SavedKind
 import com.gaja.app.domain.SavedPlace
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +24,8 @@ data class StoredTrip(val from: Place, val to: Place)
 class SavedStore(private val context: Context, private val json: Json) {
     private val savedKey = stringPreferencesKey("saved_places")
     private val recentsKey = stringPreferencesKey("recent_trips")
+    private val ridesKey = stringPreferencesKey("rides")
+    private val ridesSer = ListSerializer(Ride.serializer())
     private val placesSer = ListSerializer(SavedPlace.serializer())
     private val tripsSer = ListSerializer(StoredTrip.serializer())
 
@@ -64,4 +67,19 @@ class SavedStore(private val context: Context, private val json: Json) {
     suspend fun setRecents(trips: List<StoredTrip>) {
         context.dataStore.edit { it[recentsKey] = json.encodeToString(tripsSer, trips) }
     }
+
+    // Newest first.
+    val rides: Flow<List<Ride>> = context.dataStore.data.map { p ->
+        p[ridesKey]?.let { runCatching { json.decodeFromString(ridesSer, it) }.getOrNull() } ?: emptyList()
+    }
+
+    /** Keeps the latest 200 rides. */
+    suspend fun addRide(ride: Ride) {
+        context.dataStore.edit { p ->
+            val cur = p[ridesKey]?.let { runCatching { json.decodeFromString(ridesSer, it) }.getOrNull() } ?: emptyList()
+            p[ridesKey] = json.encodeToString(ridesSer, (listOf(ride) + cur).take(200))
+        }
+    }
+
+    suspend fun clearRides() { context.dataStore.edit { it.remove(ridesKey) } }
 }

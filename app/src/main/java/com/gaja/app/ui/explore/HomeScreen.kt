@@ -93,6 +93,7 @@ import com.gaja.app.ui.theme.TextTertiary
 enum class HomeTab(val label: String, val iconRes: Int) {
     EXPLORE("Explore", com.gaja.app.R.drawable.ic_map),
     ROUTES("Routes", com.gaja.app.R.drawable.ic_route),
+    TICKETS("Tickets", com.gaja.app.R.drawable.ic_ticket),
     SAVED("Saved", com.gaja.app.R.drawable.ic_star),
     ;
     val icon: ImageVector @Composable get() = ImageVector.vectorResource(iconRes)
@@ -121,13 +122,15 @@ fun HomeScreen(
     onRename: (SavedPlace, String) -> Unit,
     onRemove: (SavedPlace) -> Unit,
     onClearRecents: () -> Unit,
+    onClearRides: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableStateOf(HomeTab.EXPLORE) }
     Column(Modifier.fillMaxSize().background(Background)) {
         Box(Modifier.weight(1f)) {
             when (tab) {
-                HomeTab.EXPLORE -> Explore(state, usingMock, onSearch, onPlace, onProfile, onStation, onOpenSaved)
+                HomeTab.EXPLORE -> Explore(state, usingMock, onSearch, onPlace, onProfile, onStation, onOpenSaved, onSetSlot)
                 HomeTab.ROUTES -> RecentRoutes(state.recents, onRecent, onSearch, onClearRecents)
+                HomeTab.TICKETS -> com.gaja.app.ui.tickets.TicketsTab(state.rides, onSearch, onClearRides)
                 HomeTab.SAVED -> SavedTab(state.saved, shortcuts, onOpenSaved, onSetSlot, onAddPlace, onRename, onRemove, onPlace)
             }
         }
@@ -138,7 +141,7 @@ fun HomeScreen(
 @Composable
 private fun Explore(
     state: JourneyState, usingMock: Boolean, onSearch: () -> Unit, onPlace: (Place) -> Unit, onProfile: () -> Unit,
-    onStation: (String) -> Unit, onOpenSaved: (SavedPlace) -> Unit,
+    onStation: (String) -> Unit, onOpenSaved: (SavedPlace) -> Unit, onSetSlot: (SavedKind) -> Unit,
 ) {
     var recenter by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize()) {
@@ -166,15 +169,22 @@ private fun Explore(
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                state.home?.let { h -> ShortcutChip("Home", ImageVector.vectorResource(com.gaja.app.R.drawable.ic_home)) { onOpenSaved(h) } }
-                state.work?.let { w -> ShortcutChip("Work", ImageVector.vectorResource(com.gaja.app.R.drawable.ic_work)) { onOpenSaved(w) } }
+                val homeIcon = ImageVector.vectorResource(com.gaja.app.R.drawable.ic_home)
+                val workIcon = ImageVector.vectorResource(com.gaja.app.R.drawable.ic_work)
+                state.home?.let { h -> ShortcutChip("Home", homeIcon, state.homeMinutes?.let { "$it min" }) { onOpenSaved(h) } }
+                    ?: ShortcutChip("Home", homeIcon, "Set", trailingAccent = true) { onSetSlot(SavedKind.HOME) }
+                state.work?.let { w -> ShortcutChip("Work", workIcon, state.workMinutes?.let { "$it min" }) { onOpenSaved(w) } }
+                    ?: ShortcutChip("Work", workIcon, "Set", trailingAccent = true) { onSetSlot(SavedKind.WORK) }
                 shortcuts.forEach { p -> ShortcutChip(p.name, GajaIcons.Place) { onPlace(p) } }
             }
         }
         Column(Modifier.align(Alignment.BottomCenter)) {
-            Column(Modifier.align(Alignment.End).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                RoundIconButton(GajaIcons.Layers, "Map layers", {})
-                RoundIconButton(GajaIcons.MyLocation, "My location", { recenter++ }, tint = Accent)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Bottom) {
+                Box(Modifier.weight(1f)) { if (state.nearby.isNotEmpty()) LivePill(liveVehicleCount(state.nearby)) }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    RoundIconButton(GajaIcons.Layers, "Map layers", {})
+                    RoundIconButton(GajaIcons.MyLocation, "My location", { recenter++ }, tint = Accent)
+                }
             }
             NearbySheet(state.nearby, usingMock) { onStation("gangnam") }
         }
@@ -203,7 +213,7 @@ private fun SearchBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ShortcutChip(text: String, icon: ImageVector, onClick: () -> Unit) {
+private fun ShortcutChip(text: String, icon: ImageVector, trailing: String? = null, trailingAccent: Boolean = false, onClick: () -> Unit) {
     Row(
         Modifier.height(37.dp).clip(RoundedCornerShape(19.dp)).background(Card.copy(alpha = 0.96f))
             .border(1.dp, Stroke, RoundedCornerShape(19.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp),
@@ -212,6 +222,10 @@ private fun ShortcutChip(text: String, icon: ImageVector, onClick: () -> Unit) {
         Icon(icon, null, tint = TextSecondary, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text(text, color = TextPrimary, style = MaterialTheme.typography.labelLarge)
+        trailing?.let {
+            Spacer(Modifier.width(6.dp))
+            Text(it, color = if (trailingAccent) Accent else TextTertiary, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+        }
     }
 }
 
@@ -315,5 +329,22 @@ private fun RecentRoutes(recents: List<RecentTrip>, onRecent: (RecentTrip) -> Un
                 }
             }
         }
+    }
+}
+
+/** Vehicles due within 15 minutes on the Nearby board (sample data). */
+private fun liveVehicleCount(departures: List<Departure>) =
+    departures.sumOf { d -> (listOf(d.minutes) + d.nextMinutes).count { it <= 15 } }
+
+@Composable
+private fun LivePill(count: Int) {
+    Row(
+        Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(Card.copy(alpha = 0.96f))
+            .border(1.dp, Stroke, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text("Live · $count vehicles nearby", color = TextPrimary, style = MaterialTheme.typography.labelLarge)
     }
 }
