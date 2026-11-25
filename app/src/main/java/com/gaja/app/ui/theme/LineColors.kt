@@ -20,6 +20,7 @@ object LineColors {
         "공항철도" to Color(0xFF0090D2),
         "경춘" to Color(0xFF0C8E72),
         "우이신설" to Color(0xFFB0CE18),
+        "신림" to Color(0xFF6789CA),
     )
 
     val BusTrunk = Color(0xFF3D5BAB)    // 간선 (blue)

@@ -1,6 +1,9 @@
 package com.gaja.app.map
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -55,15 +58,20 @@ fun MapboxGajaMap(
     modifier: Modifier,
     padding: PaddingValues,
     interactive: Boolean,
+    controller: MapController?,
 ) {
     val density = LocalDensity.current
     val dir = LocalLayoutDirection.current
-    val insets = with(density) {
-        EdgeInsets(
-            padding.calculateTopPadding().toPx() + 48.0, padding.calculateStartPadding(dir).toPx() + 48.0,
-            padding.calculateBottomPadding().toPx() + 48.0, padding.calculateEndPadding(dir).toPx() + 48.0,
-        )
+    val top = padding.calculateTopPadding(); val bottom = padding.calculateBottomPadding()
+    val start = padding.calculateStartPadding(dir); val end = padding.calculateEndPadding(dir)
+    // Remembered so the same insets compare equal across recompositions: a new instance would
+    // re-run the camera effect and throw away the user's own pan and zoom.
+    val insets = remember(top, bottom, start, end, density) {
+        with(density) { EdgeInsets(top.toPx() + 48.0, start.toPx() + 48.0, bottom.toPx() + 48.0, end.toPx() + 48.0) }
     }
+    val latestInsets by androidx.compose.runtime.rememberUpdatedState(insets)
+    val latestCamera by androidx.compose.runtime.rememberUpdatedState(camera)
+    var appliedInsets by remember { mutableStateOf<EdgeInsets?>(null) }
     // The style-loaded callback is registered once; read the latest content through this,
     // otherwise it draws whatever was passed on first composition (often still empty).
     val latestContent by androidx.compose.runtime.rememberUpdatedState(content)
@@ -126,22 +134,60 @@ fun MapboxGajaMap(
                 pushData(mapView, content)
             }
         }
-        MapEffect(camera, insets) { mapView ->
-            when (camera) {
+        controller?.let { c ->
+            MapEffect(c) { mapView ->
+                c.zoom.collect { delta ->
+                    val z = mapView.mapboxMap.cameraState.zoom
+                    mapView.camera.easeTo(
+                        CameraOptions.Builder().zoom((z + delta).coerceIn(3.0, 20.0)).build(),
+                        MapAnimationOptions.mapAnimationOptions { duration(250) },
+                    )
+                }
+            }
+        }
+        // A sheet moved: refit routes to the new free area; a centred map just slides over,
+        // keeping the user's zoom.
+        MapEffect(insets) { mapView ->
+            val before = appliedInsets
+            appliedInsets = insets
+            if (before == null || before === insets) return@MapEffect
+            when (latestCamera) {
+                is MapCamera.Fit -> moveCamera(mapView, latestCamera, insets, latestContent)
                 is MapCamera.Center -> mapView.camera.easeTo(
-                    CameraOptions.Builder().center(camera.point.point()).zoom(camera.zoom).pitch(camera.pitch)
-                        .padding(insets).build(),
-                    MapAnimationOptions.mapAnimationOptions { duration(900) },
+                    CameraOptions.Builder().padding(insets).build(),
+                    MapAnimationOptions.mapAnimationOptions { duration(400) },
                 )
-                is MapCamera.Fit -> {
-                    val pts = camera.points.ifEmpty { content.allPoints() }.map { it.point() }
-                    if (pts.isNotEmpty()) {
-                        mapView.mapboxMap.cameraForCoordinates(
-                            pts, CameraOptions.Builder().pitch(camera.pitch).bearing(camera.bearing).build(), insets, 16.5, null,
-                        ) { cam ->
-                            mapView.camera.easeTo(cam, MapAnimationOptions.mapAnimationOptions { duration(900) })
-                        }
-                    }
+            }
+        }
+        var lastCamera by remember { mutableStateOf<MapCamera?>(null) }
+        MapEffect(camera) { mapView ->
+            val panOnly = camera is MapCamera.Center && camera.follow && (lastCamera as? MapCamera.Center)?.follow == true
+            lastCamera = camera
+            if (panOnly) mapView.camera.easeTo(
+                CameraOptions.Builder().center((camera as MapCamera.Center).point.point()).padding(latestInsets).build(),
+                MapAnimationOptions.mapAnimationOptions { duration(900) },
+            ) else moveCamera(mapView, camera, latestInsets, latestContent)
+        }
+    }
+}
+
+private fun moveCamera(mapView: MapView, camera: MapCamera, insets: EdgeInsets, content: MapContent) {
+    when (camera) {
+        is MapCamera.Center -> mapView.camera.easeTo(
+            CameraOptions.Builder().center(camera.point.point()).zoom(camera.zoom).pitch(camera.pitch)
+                .padding(insets).build(),
+            MapAnimationOptions.mapAnimationOptions { duration(900) },
+        )
+        is MapCamera.Fit -> {
+            val pts = camera.points.ifEmpty { content.allPoints() }.map { it.point() }
+            if (pts.isNotEmpty()) {
+                mapView.mapboxMap.cameraForCoordinates(
+                    // Fit flat, then tilt: fitting at a steep pitch with a tall sheet below lands
+                    // the route off-centre and far too small.
+                    pts, CameraOptions.Builder().pitch(0.0).bearing(camera.bearing).build(), insets, 16.5, null,
+                ) { cam ->
+                    mapView.camera.easeTo(cam.toBuilder().pitch(camera.pitch).padding(insets).build(),
+                        MapAnimationOptions.mapAnimationOptions { duration(900) })
                 }
             }
         }

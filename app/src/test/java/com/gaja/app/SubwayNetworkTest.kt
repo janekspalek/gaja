@@ -15,7 +15,7 @@ class SubwayNetworkTest {
     private val net = SubwayNetwork.load(File("src/main/assets/subway/stations.json").readText(), Json { ignoreUnknownKeys = true })
 
     private fun leg(line: String, fromId: String, from: String, toId: String, to: String) = Leg(
-        Mode.SUBWAY, PathParser.lineOf("${line}호선"), Stop(from, LatLng(0.0, 0.0)), Stop(to, LatLng(0.0, 0.0)),
+        Mode.SUBWAY, PathParser.lineOf(if (line.length == 1) "${line}호선" else line), Stop(from, LatLng(0.0, 0.0)), Stop(to, LatLng(0.0, 0.0)),
         listOf(Stop(from, LatLng(0.0, 0.0)), Stop(to, LatLng(0.0, 0.0))), 0, 10, fromId = fromId, toId = toId,
     )
 
@@ -41,4 +41,25 @@ class SubwayNetworkTest {
 
     @Test fun fallsBackToNames() =
         assertEquals(listOf("강남", "역삼"), names(leg("2", "", "강남역", "", "역삼역")))
+
+    @Test fun line9() {
+        val stops = names(leg("9", "", "여의도역", "", "종합운동장역"))
+        assertEquals(16, stops.size) // 15 hops on the local line
+        assertEquals(listOf("여의도", "샛강"), stops.take(2))
+        assertEquals("종합운동장", stops.last())
+    }
+
+    @Test fun shinbundangMatchesNamesWithoutTheParenthetical() =
+        assertEquals(listOf("강남", "양재", "양재시민의숲", "청계산입구", "판교"), names(leg("신분당선", "", "강남역", "", "판교역")))
+
+    @Test fun airportRailroad() =
+        assertEquals(listOf("서울", "공덕", "홍대입구"), names(leg("공항철도", "", "서울역", "", "홍대입구역")))
+
+    @Test fun sillimLineIsSubway() = assertEquals(Mode.SUBWAY, PathParser.lineOf("신림선").mode)
+
+    @Test fun oldLineNamesAreSubway() {
+        assertEquals("수인분당", PathParser.lineOf("분당선").key)
+        assertEquals("경의중앙", PathParser.lineOf("중앙선").key)
+        assertEquals(Mode.BUS, PathParser.lineOf("중앙01").mode)
+    }
 }

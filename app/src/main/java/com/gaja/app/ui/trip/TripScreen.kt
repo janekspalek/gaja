@@ -1,5 +1,17 @@
 package com.gaja.app.ui.trip
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import com.gaja.app.map.ZoomControls
+import com.gaja.app.map.rememberMapController
+import com.gaja.app.ui.components.GajaSheet
+import com.gaja.app.ui.components.fadeAbove
+import com.gaja.app.ui.components.rememberGajaSheetState
 import com.gaja.app.ui.components.glow
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.graphics.PathEffect
@@ -94,7 +106,12 @@ fun TripScreen(route: Route, destination: Place, onEnd: () -> Unit) {
     val arrived = sim.isArrived(step)
     val onWalk = leg.mode == Mode.WALK && !arrived
 
-    Box(Modifier.fillMaxSize().background(Background)) {
+    val sheet = rememberGajaSheetState(initialStop = 1)
+    val map = rememberMapController()
+    BoxWithConstraints(Modifier.fillMaxSize().background(Background)) {
+        val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        // Peek keeps the arrival time and controls; the top stop stays under the instruction card.
+        val stops = listOf(124.dp + nav, 420.dp + nav, maxHeight * 0.8f)
         GajaMap(
             content = MapContent(
                 legs = route.legs,
@@ -104,39 +121,43 @@ fun TripScreen(route: Route, destination: Place, onEnd: () -> Unit) {
                 activeLeg = current.legIndex,
             ),
             camera = if (arrived) MapCamera.Center(destination.location, zoom = 16.5, pitch = 60.0)
-                else MapCamera.Center(current.stop.location, zoom = 15.5, pitch = 58.0),
+                else MapCamera.Center(current.stop.location, zoom = 15.5, pitch = 58.0, follow = true),
             modifier = Modifier.fillMaxSize(),
-            padding = PaddingValues(top = 160.dp, bottom = 420.dp),
+            padding = PaddingValues(top = 160.dp, bottom = stops[sheet.stop.coerceAtMost(1)]),
+            controller = map,
         )
 
         InstructionCard(sim, step, destination, Modifier.statusBarsPadding().padding(16.dp))
 
-        Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = 460.dp)
-                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Sheet).navigationBarsPadding(),
-        ) {
-            SheetHandle(Modifier.align(Alignment.CenterHorizontally))
-            Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Arrive ${sim.arrival.hm()}", style = MaterialTheme.typography.headlineLarge)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (!arrived) { Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)) }
-                        Text(
-                            if (arrived) "You've arrived" else "Simulated · ${sim.minutesLeft(step)} min left",
-                            color = Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                        )
+        Column(Modifier.align(Alignment.BottomCenter)) {
+            val (midPx, topPx) = with(LocalDensity.current) { stops[1].toPx() to stops[2].toPx() }
+            val showControls by remember(midPx, topPx) { derivedStateOf { fadeAbove(sheet.heightPx, midPx, topPx) > 0.02f } }
+            if (showControls) ZoomControls(map, Modifier.align(Alignment.End).padding(16.dp)
+                .graphicsLayer { alpha = fadeAbove(sheet.heightPx, midPx, topPx) })
+            GajaSheet(sheet, stops) {
+                Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Arrive ${sim.arrival.hm()}", style = MaterialTheme.typography.headlineLarge)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (!arrived) { Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)) }
+                            Text(
+                                if (arrived) "You've arrived" else "Simulated · ${sim.minutesLeft(step)} min left",
+                                color = Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                            )
+                        }
+                    }
+                    if (!arrived) {
+                        RoundIconButton(if (auto) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (auto) "Pause" else "Play", { auto = !auto })
+                        Spacer(Modifier.width(8.dp))
+                        SecondaryButton("End trip", onEnd)
                     }
                 }
-                if (!arrived) {
-                    RoundIconButton(if (auto) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (auto) "Pause" else "Play", { auto = !auto })
-                    Spacer(Modifier.width(8.dp))
-                    SecondaryButton("End trip", onEnd)
-                }
+                Spacer(Modifier.height(10.dp))
+                Timeline(sim, step, destination, Modifier.weight(1f))
+                if (arrived) PrimaryButton("Done", onEnd, Modifier.fillMaxWidth().padding(20.dp))
+                else Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.navigationBarsPadding())
             }
-            Spacer(Modifier.height(10.dp))
-            Timeline(sim, step, destination, Modifier.weight(1f, fill = false))
-            if (arrived) PrimaryButton("Done", onEnd, Modifier.fillMaxWidth().padding(20.dp))
-            else Spacer(Modifier.height(16.dp))
         }
     }
 }

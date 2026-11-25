@@ -10,9 +10,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * Lines 1–8 station order and coordinates (assets/subway/stations.json, made by tools/gensubway.py
- * from Seoul Metro's official file). Fills subway legs with the stations between boarding and
- * alighting, which the routing API leaves out. Other lines (9, Shinbundang…) are left as they are.
+ * Station order and coordinates for lines 1–9, Shinbundang, AREX, Ui-Sinseol and Sillim
+ * (assets/subway/stations.json, made by tools/gensubway.py from Seoul Metro's and the Korea Rail
+ * Information Center's open files). Fills subway legs with the stations between boarding and
+ * alighting, which the routing API leaves out. Korail lines (Gyeongui–Jungang, Suin–Bundang, Line 1
+ * beyond Seoul Station…) are left as they are.
  */
 class SubwayNetwork(private val data: Data) {
 
@@ -53,8 +55,8 @@ class SubwayNetwork(private val data: Data) {
     private fun resolve(id: String?, name: String, line: String): String? {
         val fromId = id?.takeIf { it.length >= 4 }?.dropLast(1)?.trimStart('0')
         if (fromId != null && data.stations[fromId]?.line == line) return fromId
-        val bare = name.trim().removeSuffix("역")
-        return data.stations.entries.firstOrNull { it.value.line == line && it.value.name == bare }?.key
+        val bare = bareName(name)
+        return data.stations.entries.firstOrNull { it.value.line == line && bareName(it.value.name) == bare }?.key
     }
 
     private fun shortestPath(adj: Map<String, Set<String>>, from: String, to: String): List<String>? {
@@ -74,6 +76,9 @@ class SubwayNetwork(private val data: Data) {
     }
 
     companion object {
+        /** "양재(서초구청)역" and "양재" name the same station. */
+        private fun bareName(name: String) = name.replace(Regex("\\(.*?\\)"), "").trim().removeSuffix("역")
+
         fun load(text: String, json: Json) = SubwayNetwork(json.decodeFromString(Data.serializer(), text))
     }
 }

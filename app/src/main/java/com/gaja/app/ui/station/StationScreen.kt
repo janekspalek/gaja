@@ -133,13 +133,18 @@ fun StationScreen(
         Spacer(Modifier.height(16.dp))
         val markers = station.exits.map { MapMarker(it.location, it.number, highlighted = it.number == selectedExit) }
         val focus = station.exits.firstOrNull { it.number == selectedExit }
-        GajaMap(
-            content = MapContent(user = user, markers = markers),
-            camera = MapCamera.Center(focus?.location?.let { midpoint(it, station.location) } ?: station.location,
-                zoom = 16.1, pitch = 45.0, token = selectedExit.hashCode()),
-            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(174.dp)
-                .clip(RoundedCornerShape(22.dp)).border(1.dp, Stroke, RoundedCornerShape(22.dp)),
-        )
+        val map = com.gaja.app.map.rememberMapController()
+        Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(174.dp)
+            .clip(RoundedCornerShape(22.dp)).border(1.dp, Stroke, RoundedCornerShape(22.dp))) {
+            GajaMap(
+                content = MapContent(user = user, markers = markers),
+                camera = MapCamera.Center(focus?.location?.let { midpoint(it, station.location) } ?: station.location,
+                    zoom = 16.1, pitch = 45.0, token = selectedExit.hashCode()),
+                modifier = Modifier.fillMaxSize(),
+                controller = map,
+            )
+            com.gaja.app.map.ZoomControls(map, Modifier.align(Alignment.BottomEnd).padding(8.dp), size = 34.dp)
+        }
 
         Spacer(Modifier.height(16.dp))
         Segmented(tab) { tab = it }

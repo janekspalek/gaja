@@ -11,6 +11,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import com.gaja.app.map.ZoomControls
+import com.gaja.app.map.rememberMapController
+import com.gaja.app.ui.components.GajaSheet
+import com.gaja.app.ui.components.GajaSheetState
+import com.gaja.app.ui.components.fadeAbove
+import com.gaja.app.ui.components.rememberGajaSheetState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -46,6 +55,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -144,12 +154,17 @@ private fun Explore(
     onStation: (String) -> Unit, onOpenSaved: (SavedPlace) -> Unit, onSetSlot: (SavedKind) -> Unit,
 ) {
     var recenter by remember { mutableIntStateOf(0) }
-    Box(Modifier.fillMaxSize()) {
+    val sheet = rememberGajaSheetState(initialStop = 1)
+    val map = rememberMapController()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Peek shows the header; the top stop leaves the search bar and chips in view.
+        val stops = listOf(112.dp, 340.dp, (maxHeight - if (state.outsideSeoul) 262.dp else 196.dp).coerceAtLeast(400.dp))
         GajaMap(
             content = MapContent(user = state.seoulUser),
             camera = MapCamera.Center(state.mapCenter, zoom = 15.2, pitch = 55.0, token = recenter),
             modifier = Modifier.fillMaxSize(),
-            padding = PaddingValues(top = 180.dp, bottom = 360.dp),
+            padding = PaddingValues(top = 180.dp, bottom = stops[sheet.stop.coerceAtMost(1)] + 20.dp),
+            controller = map,
         )
         Column(Modifier.statusBarsPadding().padding(top = 12.dp)) {
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -183,14 +198,22 @@ private fun Explore(
             }
         }
         Column(Modifier.align(Alignment.BottomCenter)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Bottom) {
+            val density = LocalDensity.current
+            val (midPx, topPx) = with(density) { stops[1].toPx() to stops[2].toPx() }
+            // Gone once faded out, so the hidden buttons can't catch taps meant for the chips.
+            val showControls by remember(midPx, topPx) { derivedStateOf { fadeAbove(sheet.heightPx, midPx, topPx) > 0.02f } }
+            if (showControls) Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
+                    .graphicsLayer { alpha = fadeAbove(sheet.heightPx, midPx, topPx) },
+                verticalAlignment = Alignment.Bottom,
+            ) {
                 Box(Modifier.weight(1f)) { if (state.nearby.isNotEmpty()) LivePill(liveVehicleCount(state.nearby)) }
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    RoundIconButton(GajaIcons.Layers, "Map layers", {})
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    ZoomControls(map)
                     RoundIconButton(GajaIcons.MyLocation, "My location", { recenter++ }, tint = Accent)
                 }
             }
-            NearbySheet(state.nearby, nearbySubtitle(state)) { state.nearbyStation?.let { onStation(it.id) } }
+            NearbySheet(sheet, stops, state.nearby, nearbySubtitle(state)) { state.nearbyStation?.let { onStation(it.id) } }
         }
     }
 }
@@ -234,12 +257,9 @@ private fun ShortcutChip(text: String, icon: ImageVector, trailing: String? = nu
 }
 
 @Composable
-private fun NearbySheet(departures: List<Departure>, subtitle: String, onStation: () -> Unit) {
+private fun NearbySheet(sheet: GajaSheetState, stops: List<androidx.compose.ui.unit.Dp>, departures: List<Departure>, subtitle: String, onStation: () -> Unit) {
     var filter by remember { mutableStateOf<Mode?>(null) }
-    Column(
-        Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Sheet),
-    ) {
-        SheetHandle(Modifier.align(Alignment.CenterHorizontally))
+    GajaSheet(sheet, stops) {
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onStation)) {
                 Text("Nearby", style = MaterialTheme.typography.headlineMedium)

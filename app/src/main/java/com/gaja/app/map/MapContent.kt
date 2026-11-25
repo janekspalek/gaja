@@ -23,7 +23,10 @@ data class MapContent(
 data class MapMarker(val location: LatLng, val label: String, val highlighted: Boolean = false)
 
 sealed interface MapCamera {
-    data class Center(val point: LatLng, val zoom: Double = 15.0, val pitch: Double = 55.0, val token: Int = 0) : MapCamera
+    /** With [follow], later moves only pan, so the user's own zoom and tilt survive (trip tracking). */
+    data class Center(
+        val point: LatLng, val zoom: Double = 15.0, val pitch: Double = 55.0, val token: Int = 0, val follow: Boolean = false,
+    ) : MapCamera
     /** Fit these points; [pitch] tilts after fitting. */
     data class Fit(val points: List<LatLng>, val pitch: Double = 40.0, val bearing: Double = 0.0, val token: Int = 0) : MapCamera
 }

@@ -138,12 +138,17 @@ class PathParser(private val json: Json) {
     }
 
     companion object {
-        private val subwayNames = listOf("신분당", "수인분당", "경의중앙", "공항철도", "경춘", "우이신설")
+        private val lineAliases = mapOf("분당" to "수인분당", "수인" to "수인분당", "경의" to "경의중앙", "중앙" to "경의중앙")
+        private val subwayNames = listOf("신분당", "수인분당", "경의중앙", "공항철도", "경춘", "우이신설", "신림")
 
         /** "2호선", "수도권2호선", "신분당선" → subway line; anything else → bus number. */
         fun lineOf(routeNm: String, routeId: String? = null): Line {
             val name = routeNm.removePrefix("수도권").trim()
             subwayNames.firstOrNull { name.startsWith(it) }?.let { return Line(Mode.SUBWAY, it, it) }
+            // Older names the API still uses for merged lines: "분당선", "수인선", "경의선", "중앙선".
+            if (name.endsWith("선")) lineAliases.entries.firstOrNull { name.startsWith(it.key) }?.let {
+                return Line(Mode.SUBWAY, it.value, it.value)
+            }
             Regex("^(\\d)호선").find(name)?.let {
                 val n = it.groupValues[1]
                 return Line(Mode.SUBWAY, n, n)

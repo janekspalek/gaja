@@ -18,9 +18,11 @@ fun GajaMap(
     /** Screen area covered by overlays (search bar, sheets); the camera keeps content clear of it. */
     padding: PaddingValues = PaddingValues(),
     interactive: Boolean = true,
+    /** Receives zoom requests from [ZoomControls]. */
+    controller: MapController? = null,
 ) {
     if (LocalAppContainer.current.mapboxConfigured) {
-        MapboxGajaMap(content, camera, modifier, padding, interactive)
+        MapboxGajaMap(content, camera, modifier, padding, interactive, controller)
     } else {
         SchematicMap(content, camera, modifier, padding)
     }
