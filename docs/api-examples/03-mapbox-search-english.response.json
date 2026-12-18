@@ -1,0 +1,197 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "coordinates": [
+          127.05888889,
+          37.51194444
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "name": "COEX Convention & Exhibition Center",
+        "name_preferred": "COEX Convention & Exhibition Center",
+        "mapbox_id": "Q485389",
+        "feature_type": "poi",
+        "address": "South Korea",
+        "full_address": "South Korea",
+        "place_formatted": "South Korea",
+        "context": {
+          "country": {
+            "name": "South Korea",
+            "country_code": "KR",
+            "country_code_alpha_3": "KOR"
+          }
+        },
+        "coordinates": {
+          "latitude": 37.51194444,
+          "longitude": 127.05888889
+        },
+        "language": "",
+        "maki": "",
+        "poi_category": [
+          "conference_center",
+          "office"
+        ],
+        "poi_category_ids": [
+          "conference_center",
+          "office"
+        ],
+        "metadata": {}
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "coordinates": [
+          127.05839095,
+          37.51304244
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "name": "Coex Aquarium",
+        "name_local": {
+          "ko": "코엑스 아쿠아리움"
+        },
+        "mapbox_id": "dXJuOm1ieHBvaTplNWU3NGZjYi1hOWU0LTRiNjItYjdlZi0zYzM0MjMyMTk5NDQ",
+        "feature_type": "poi",
+        "address": "513 Yeongdong-daero",
+        "full_address": "513 Yeongdong-daero, Seoul, 06164, South Korea",
+        "place_formatted": "Seoul, 06164, South Korea",
+        "context": {
+          "country": {
+            "name": "South Korea",
+            "country_code": "KR",
+            "country_code_alpha_3": "KOR"
+          },
+          "postcode": {
+            "id": "dXJuOm1ieHBsYzpBY3d1ZkE",
+            "name": "06164"
+          },
+          "place": {
+            "id": "dXJuOm1ieHBsYzpBaVI4",
+            "name": "Seoul"
+          },
+          "neighborhood": {
+            "id": "dXJuOm1ieHBsYzpBY2dNZkE",
+            "name": "Samseong 2-dong"
+          },
+          "address": {
+            "name": "513 Yeongdong-daero",
+            "address_number": "513",
+            "street_name": "Yeongdong-daero"
+          },
+          "street": {
+            "name": "Yeongdong-daero"
+          }
+        },
+        "coordinates": {
+          "latitude": 37.51304244,
+          "longitude": 127.05839095,
+          "routable_points": [
+            {
+              "name": "POI",
+              "latitude": 37.51392522917525,
+              "longitude": 127.0602581967308
+            }
+          ]
+        },
+        "language": "",
+        "maki": "aquarium",
+        "poi_category": [
+          "aquarium",
+          "tourist attraction"
+        ],
+        "poi_category_ids": [
+          "aquarium",
+          "tourist_attraction"
+        ],
+        "external_ids": {},
+        "metadata": {
+          "phone": "+8227007200",
+          "website": "https://www.visitsealife.com/coex-seoul/",
+          "open_hours": {
+            "periods": [
+              {
+                "open": {
+                  "day": 0,
+                  "time": "1000"
+                },
+                "close": {
+                  "day": 0,
+                  "time": "2000"
+                }
+              },
+              {
+                "open": {
+                  "day": 1,
+                  "time": "1000"
+                },
+                "close": {
+                  "day": 1,
+                  "time": "2000"
+                }
+              },
+              {
+                "open": {
+                  "day": 2,
+                  "time": "1000"
+                },
+                "close": {
+                  "day": 2,
+                  "time": "2000"
+                }
+              },
+              {
+                "open": {
+                  "day": 3,
+                  "time": "1000"
+                },
+                "close": {
+                  "day": 3,
+                  "time": "2000"
+                }
+              },
+              {
+                "open": {
+                  "day": 4,
+                  "time": "1000"
+                },
+                "close": {
+                  "day": 4,
+                  "time": "2000"
+                }
+              },
+              {
+                "open": {
+                  "day": 5,
+                  "time": "1000"
+                },
+                "close": {
+                  "day": 5,
+                  "time": "2000"
+                }
+              },
+              {
+                "open": {
+                  "day": 6,
+                  "time": "1000"
+                },
+                "close": {
+                  "day": 6,
+                  "time": "2000"
+                }
+              }
+            ]
+          }
+        },
+        "distance": 9215
+      }
+    }
+  ],
+  "attribution": "© 2026 Mapbox and its suppliers. All rights reserved. Use of this data is subject to the Mapbox Terms of Service. (https://www.mapbox.com/about/maps/)",
+  "response_id": "dv2stvxXi66rMTotPSVuv-BpboFhQX4EfS3hnHhDh8svtw7lkL4yLTkDAvIp_ksCtzctfgz0RSCSr_kM6L05u95no1XGGJqr-SWml9W9w1g="
+}

@@ -1,0 +1,11 @@
+GET http://ws.bus.go.kr/api/rest/pathinfo/getPathInfoBySubway?startX=127.0276&startY=37.4979&endX=127.0589&endY=37.5119&resultType=json&serviceKey=YOUR_DATA_GO_KR_KEY
+
+The same request, one parameter per line (URL-decoded):
+
+http://ws.bus.go.kr/api/rest/pathinfo/getPathInfoBySubway
+   startX = 127.0276
+   startY = 37.4979
+   endX = 127.0589
+   endY = 37.5119
+   resultType = json
+   serviceKey = YOUR_DATA_GO_KR_KEY

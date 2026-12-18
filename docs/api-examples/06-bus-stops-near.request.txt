@@ -1,0 +1,10 @@
+GET http://ws.bus.go.kr/api/rest/stationinfo/getStationByPos?tmX=127.0276&tmY=37.4979&radius=350&resultType=json&serviceKey=YOUR_DATA_GO_KR_KEY
+
+The same request, one parameter per line (URL-decoded):
+
+http://ws.bus.go.kr/api/rest/stationinfo/getStationByPos
+   tmX = 127.0276
+   tmY = 37.4979
+   radius = 350
+   resultType = json
+   serviceKey = YOUR_DATA_GO_KR_KEY

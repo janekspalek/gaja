@@ -1,0 +1,8 @@
+GET http://ws.bus.go.kr/api/rest/busRouteInfo/getRoutePath?busRouteId=100100056&resultType=json&serviceKey=YOUR_DATA_GO_KR_KEY
+
+The same request, one parameter per line (URL-decoded):
+
+http://ws.bus.go.kr/api/rest/busRouteInfo/getRoutePath
+   busRouteId = 100100056
+   resultType = json
+   serviceKey = YOUR_DATA_GO_KR_KEY

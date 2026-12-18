@@ -1,0 +1,12 @@
+GET https://api.mapbox.com/search/searchbox/v1/forward?q=coex&language=en&country=kr&proximity=126.978%2C37.566&bbox=126.76%2C37.40%2C127.20%2C37.72&limit=8&access_token=YOUR_MAPBOX_TOKEN
+
+The same request, one parameter per line (URL-decoded):
+
+https://api.mapbox.com/search/searchbox/v1/forward
+   q = coex
+   language = en
+   country = kr
+   proximity = 126.978,37.566
+   bbox = 126.76,37.40,127.20,37.72
+   limit = 8
+   access_token = YOUR_MAPBOX_TOKEN

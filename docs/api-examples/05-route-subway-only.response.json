@@ -1,0 +1,48 @@
+{
+  "comMsgHeader": {
+    "responseMsgID": null,
+    "responseTime": null,
+    "errMsg": null,
+    "successYN": null,
+    "returnCode": null,
+    "requestMsgID": null
+  },
+  "msgHeader": {
+    "headerMsg": "",
+    "headerCd": "0",
+    "itemCount": 0
+  },
+  "msgBody": {
+    "itemList": [
+      {
+        "time": "20",
+        "distance": "4034",
+        "pathList": [
+          {
+            "routeNm": "2호선",
+            "routeId": null,
+            "fname": "강남역",
+            "fid": "02220",
+            "fx": "127.0279353277511",
+            "fy": "37.4980170747733",
+            "tname": "삼성역",
+            "tid": "02190",
+            "tx": "127.06300489504586",
+            "ty": "37.50877174611049",
+            "railLinkList": [
+              {
+                "railLinkId": "1"
+              },
+              {
+                "railLinkId": "2"
+              },
+              {
+                "railLinkId": "3"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

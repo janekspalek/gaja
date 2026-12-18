@@ -1,0 +1,8 @@
+GET http://ws.bus.go.kr/api/rest/pathinfo/getLocationInfo?stSrch=%EC%BD%94%EC%97%91%EC%8A%A4&resultType=json&serviceKey=YOUR_DATA_GO_KR_KEY
+
+The same request, one parameter per line (URL-decoded):
+
+http://ws.bus.go.kr/api/rest/pathinfo/getLocationInfo
+   stSrch = 코엑스
+   resultType = json
+   serviceKey = YOUR_DATA_GO_KR_KEY
