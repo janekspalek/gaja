@@ -1,0 +1,250 @@
+# Gaja: project report
+
+> **Status: structure only.** Each section lists what to cover. Replace the `TODO` lines and the
+> italic hints with your own text, then delete this note.
+> Screenshots are in [`screenshots/`](screenshots/); paths below already point to them.
+
+---
+
+## Contents
+
+1. [Introduction](#1-introduction)
+2. [Application overview](#2-application-overview)
+3. [Design](#3-design)
+4. [User flow and screens](#4-user-flow-and-screens)
+5. [Implemented functions](#5-implemented-functions)
+6. [Data sources and APIs](#6-data-sources-and-apis)
+7. [Testing](#7-testing)
+8. [Use of AI tools](#8-use-of-ai-tools)
+9. [Limitations](#9-limitations)
+10. [Running the project](#10-running-the-project)
+
+---
+
+## 1. Introduction
+
+The map app most commonly used in Korea is Naver Map. In my own experience it is not convenient to use:
+
+- **It is buggy and laggy.** The app is slow to respond, often freezes and sometimes crashes.
+- **It shows buses that no longer run.** Late at night, buses that have already finished for the day
+  still appear in the results, so you can plan a trip around a bus that never comes.
+- **It shows buses with no seats available.**
+
+Gaja is an Android app for Seoul's subway and buses that takes you from "where to?" to "get off here":
+
+- search for a destination in English or Korean,
+- compare real route options with times and fares,
+- see live bus arrivals and how crowded they are,
+- follow the trip on the map and get an alert before your stop.
+
+It tries to answer the three complaints above directly: a smooth, native interface; honest results (for
+example a "No route right now" page late at night, when the subway is closed, instead of buses that
+are not running); and visible crowding on buses.
+
+## 2. Application overview
+
+![Gaja: Explore, Plan trip, Route details and Live trip](screenshots/banner.png)
+
+Main flow (details in [section 4](#4-user-flow-and-screens)):
+
+```
+Splash (first launch only)
+   │
+   ▼
+Explore ── "Where to?" ──► Search ──► Route options ──► Route details ──► Live trip
+   │                                        ▲                  │
+   │                                        │                  │ tap a stop
+   ├── tabs: Routes · Tickets · Saved ──────┘                  ▼
+   │   (tap a recent trip or saved place)                   Station
+   │                                                           ▲
+   └── Nearby header ──────────────────────────────────────────┘
+```
+
+| Item | Value |
+|---|---|
+| Platform | Android (min SDK 26, target SDK 37) |
+| Language / UI | Kotlin, Jetpack Compose |
+| Map | Mapbox Maps SDK |
+| Data | Seoul open data (data.go.kr), Mapbox Search |
+| Version | 0.1 |
+
+## 3. Design
+
+## 4. User flow and screens
+
+*One subsection per screen: a screenshot, what the user sees, what they can do, where it leads.*
+
+**Overall flow** (draw as a diagram or list):
+
+`Splash / permission → Explore → Search → Route options → Route details → Live trip`
+with side paths to `Station`, `Tickets`, `Saved`, `Routes (recent)` and `About`.
+
+| # | Screen | Screenshot | What to describe |
+|---|---|---|---|
+| 4.1 | Splash and permission | TODO | First launch, why location is requested |
+| 4.2 | Explore | `screenshots/explore.png` | Map, shortcut chips (Home, Work), Nearby sheet with live buses, location marker |
+| 4.3 | Network map | `screenshots/network-map.png` | The whole subway network with names appearing as you zoom |
+| 4.4 | Search | `screenshots/search.png` | Korean and English search, recents, results |
+| 4.5 | Route options | `screenshots/route-options.png` | Best / Subway tabs, times, fares, live bus waits |
+| 4.6 | Route details | `screenshots/route-detail-bus.png`, `screenshots/route-detail-next-buses.png` | Step-by-step legs, stops in between, next buses |
+| 4.7 | Live trip | `screenshots/live-trip.png` | GPS tracking, get-off alert, sharing arrival |
+| 4.8 | Station | `screenshots/station.png`, `screenshots/station-exits.png` | Departures per direction, exits map with concourse outline |
+| 4.9 | Tickets | `screenshots/tab-tickets.png` | Past rides |
+| 4.10 | Routes (recent) | `screenshots/tab-routes.png` | Recent trips |
+| 4.11 | Saved | `screenshots/tab-saved.png` | Home, Work, places |
+| 4.12 | Error states | `screenshots/error-offline.png` | Offline, no route found, outside Seoul, API limit reached |
+| 4.13 | About | TODO (new screenshot) | Version, status, data sources with links |
+
+## 5. Implemented functions
+
+- **Map and location:** 3D map of Seoul with the subway network drawn as coloured lines.
+  A "My location" button shows your position with a pulsing marker and a direction beam from the compass.
+- **Nearby:** The closest stops with live bus arrivals, waiting times and how crowded each bus is.
+- **Search:** Find a destination in English or Korean, with recent searches.
+- **Route options:** Several routes by bus and subway with duration, fare, transfers and live bus
+  waits, tagged "Fastest" or "Fewest transfers".
+- **Route details:** Step-by-step legs with every stop on the way, including subway stations, and the
+  next buses at your stop. Bus routes follow the real street path on the map.
+- **Live trip:** Follows you by GPS, shows progress along the route and alerts you before your stop.
+- **Stations:** Departures for each line and direction (train times are sample data for now), and the
+  station exits sorted by distance with the closest one highlighted.
+- **Saved places and history:** Home and Work shortcuts with travel time, saved places and stations,
+  recent trips and ride history.
+- **Error handling:** Clear messages when you are offline, no route is found, the destination is
+  outside Seoul or the daily data limit is reached.
+
+### 5.1 Examples
+
+**Live bus arrival (sample data):** An excerpt of a real answer from Seoul's bus arrival service for
+the stop at Gangnam Station Exit 8:
+
+```json
+{
+  "stNm": "강남역8번출구",
+  "rtNm": "340",
+  "arrmsg1": "6분후[2번째 전]",
+  "arrmsg2": "19분후[8번째 전]",
+  "busType1": "1",
+  "isLast1": "0"
+}
+```
+
+`arrmsg1` means "in 6 minutes, 2 stops away" and `busType1 = 1` means a low-floor bus. The app shows this
+as bus 340 arriving in 6 min, then 19 min, and marks it low-floor in route details.
+
+**Subway route (sample data):** The routing service answers a trip from Gangnam to Samseong with only
+the two ends (shortened):
+
+```json
+{ "time": "20", "distance": "4034",
+  "pathList": [ { "routeNm": "2호선", "fname": "강남역", "tname": "삼성역" } ] }
+```
+
+The app fills in the stations in between from its own subway network data, so the trip shows
+Gangnam → Yeoksam → Seolleung → Samseong.
+
+**Fare estimate (code):** From `domain/Models.kt`:
+
+```kotlin
+val estimatedFareWon: Int get() {
+    if (transitLegs.isEmpty()) return 0
+    val buses = transitLegs.mapNotNull { if (it.mode == Mode.BUS) it.line?.bus ?: BusType.SEOUL_CITY else null }
+    val base = maxOf(buses.maxOfOrNull { it.baseFareWon } ?: 0, if (transitLegs.any { it.mode == Mode.SUBWAY }) 1550 else 0)
+    val baseKm = if (buses.any { it.isExpress }) 30.0 else 10.0
+    val rideKm = transitLegs.sumOf { it.distanceMeters } / 1000.0
+    val extra = if (rideKm <= baseKm) 0 else kotlin.math.ceil((rideKm - baseKm) / 5.0).toInt() * 100
+    return base + extra
+}
+```
+
+The highest base fare of the vehicles used, plus 100 won for every started 5 km beyond the base
+distance, as in Seoul's integrated transfer system.
+
+**Get-off alert (code):** From `ui/trip/TripSimulation.kt` (shortened):
+
+```kotlin
+fun alertFor(step: Int, destinationName: String, pos: LatLng? = null): TripAlert? {
+    if (isArrived(step)) return TripAlert("arrived", "You've arrived", destinationName)
+    val leg = leg(step)
+    if (leg.mode == Mode.WALK) return null
+    val due = if (leg.stopsKnown) leg.stopCount - steps[step].stopIndex == 1
+        else pos != null && Geo.distanceMeters(pos, leg.to.location) <= GET_OFF_ALERT_METERS
+    if (!due) return null
+    return TripAlert("getoff-${steps[step].legIndex}", "Get off at the next stop", leg.to.name)
+}
+```
+
+The alert fires one stop before the place to get off. When the stops in between are not known, it
+waits until GPS puts you close to the stop instead.
+
+## 6. Data sources and APIs
+
+**Seoul open data (data.go.kr):** Routes and live bus data come from services run by the Seoul
+Metropolitan Government, published on Korea's open data portal and licensed under KOGL Type 1.
+
+| Service | Used for |
+|---|---|
+| `getLocationInfo` | Search with Korean text |
+| `getPathInfoByBusNSub`, `getPathInfoBySubway` | Route options ("Best" and "Subway") |
+| `getStationByPos`, `getStationByUid` | Nearby: stops around you and buses arriving there |
+| `getArrInfoByRouteAll` | Live waiting times on route cards and next buses in route details |
+| `getStaionByRoute`, `getRoutePath` | Stops along a bus route and its street path on the map |
+
+**Mapbox:** The map itself (Mapbox Maps SDK, © Mapbox, © OpenStreetMap contributors) and search with
+English text (Mapbox Search Box).
+
+**Subway stations:** Station names and coordinates from Seoul Metro and the Korea Rail Information
+Center, converted by a script (`tools/gensubway.py`) into a file bundled with the app. The routing
+service only returns where you board and get off; this file fills in the stations in between and draws
+the subway network on the map.
+
+**Limits and keys:** Each Seoul service allows about 1,000 calls a day with a free key. When the limit
+is used up, the app says that live data is paused instead of showing an empty screen. The API keys are
+kept in `local.properties`, which is not committed to the repository.
+
+## 7. Testing
+
+**Unit tests:** 64 JVM unit tests, all passing (`./gradlew testDebugUnitTest`):
+
+| Test class | What it checks | Tests |
+|---|---|---|
+| `SubwayNetworkTest` | Stations between two stops on every line, branches, Line 2 loop, English names, directions | 26 |
+| `TripTrackingTest` | Progress along a trip and when the get-off alert fires | 8 |
+| `WaitMinutesTest` | Reading bus waiting times from the live feed | 7 |
+| `PathParserTest` | Reading the Seoul routing answers into routes, including "no route" and the daily limit | 5 |
+| `PlaceNamesTest` | Writing Korean place and stop names in Latin letters | 4 |
+| `CurveTest` | Curved subway lines pass through every station | 4 |
+| `HeadingTest` | Compass angles for the location marker | 4 |
+| `FareTest` | Fare estimate | 3 |
+| `RouteShapeTest` | Cutting a bus route's stops and street path to the part you ride | 3 |
+
+## 8. Use of AI tools
+
+**Tool:** Claude Code (Anthropic)
+
+**How it was used:** I worked by prompting Claude. I described what I wanted (a feature, a design
+change or a fix), and Claude wrote or changed the code for that request. Claude did not do anything I
+did not ask for: I decided what to build, how it should look and when a change was finished. Changes
+were only committed and pushed when I asked for it.
+
+**How the results were checked:** Every change was built, the unit tests were run, and the app was
+checked on the Android emulator and compared with my design mockups before I accepted it.
+
+## 9. Limitations
+
+- **Seoul only:** the app plans trips within Seoul; other cities are not supported.
+- **Live subway times not connected:** train departures use sample data.
+- **Outside Seoul:** the map shows Seoul, without a location marker.
+
+## 10. Running the project
+
+1. Open the project in Android Studio.
+2. Add keys to `local.properties` (`SEOUL_API_KEY`, `MAPBOX_ACCESS_TOKEN`; optional `USE_MOCK=true`).
+3. Run the `app` configuration. Tests: `./gradlew testDebugUnitTest`.
+
+<!--
+Exporting to PDF (pick one):
+  - VS Code: install "Markdown PDF", right-click the file, "Markdown PDF: Export (pdf)".
+  - Pandoc:  pandoc docs/REPORT.md -o Gaja-report.pdf --resource-path=docs
+  - Browser: open the rendered file on GitHub and print to PDF.
+-->
