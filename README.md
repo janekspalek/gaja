@@ -38,11 +38,15 @@ are not running); and visible crowding on buses.
 
 ## 2. Application overview
 
-[![Gaja: Seoul transit, live. Explore, Plan trip and Route details](docs/screenshots/github-banner.png)](docs/commercial/Gaja-4K60.mp4)
+![Gaja: Seoul transit, live. Explore, Plan trip and Route details](docs/screenshots/github-banner.png)
 
-**[Download the Gaja commercial](https://github.com/janekspalek/gaja/raw/refs/heads/main/docs/commercial/Gaja-4K60.mp4)** · 15 seconds · 4K UHD · 60 fps · 53 MiB
+**Gaja commercial** · 15 seconds · 1080p · 60 fps
+
+https://github.com/user-attachments/assets/1ce9e007-dada-4c10-9667-80c29ee1eb9b
 
 The commercial follows a trip to COEX Mall from destination search through route selection and live navigation.
+
+[Download the 4K original (MP4, 53 MiB)](https://github.com/janekspalek/gaja/raw/refs/heads/main/docs/commercial/Gaja-4K60.mp4)
 
 Main flow (details in [section 3](#3-design-and-screens)):
 
