@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -93,18 +94,24 @@ private fun TransitLines(modifier: Modifier) {
         }
         val s = Stroke(3.dp.toPx())
         drawPath(curve(listOf(Offset(w * .15f, 0f), Offset(w * .15f, h * .25f), Offset(w * .1f, h * .3f), Offset(w * .5f, h * .45f),
-            Offset(w * .8f, h * .62f), Offset(w * .85f, h * .85f), Offset(w, h * .95f))), dim, style = s)
+            Offset(w * 1.0f, h * .52f), Offset(w * .85f, h * .85f), Offset(w, h * .95f))), dim, style = s)
         drawPath(curve(listOf(Offset(0f, h * .3f), Offset(w * .4f, h * .33f), Offset(w * .7f, h * .4f), Offset(w, h * .25f))), dim, style = s)
-        drawPath(curve(listOf(Offset(0f, h * .72f), Offset(w * .3f, h * .68f), Offset(w * .4f, h * .58f), Offset(w * .55f, h * .58f),
-            Offset(w * .8f, h * .55f), Offset(w * .9f, h * .5f), Offset(w, h * .45f))), dim, style = s)
+        // Runs below the tagline so it never crosses the wordmark.
+        val low = curve(listOf(Offset(0f, h * .70f), Offset(w * .3f, h * .74f), Offset(w * .6f, h * .81f), Offset(w, h * .77f)))
+        drawPath(low, dim, style = s)
         val green = curve(listOf(Offset(0f, h * .82f), Offset(w * .3f, h * .78f), Offset(w * .45f, h * .7f), Offset(w * .6f, h * .66f),
             Offset(w * .75f, h * .62f), Offset(w * .9f, h * .63f), Offset(w, h * .63f)))
         drawPath(green, Accent.copy(alpha = 0.25f), style = Stroke(12.dp.toPx()))
         drawPath(green, Accent, style = s)
-        listOf(Offset(w * .3f, h * .355f), Offset(w * .51f, h * .59f)).forEach {
+        // Stations sit exactly on their lines.
+        fun on(path: Path, fraction: Float): Offset {
+            val m = PathMeasure().apply { setPath(path, false) }
+            return m.getPosition(m.length * fraction)
+        }
+        listOf(Offset(w * .3f, h * .355f), on(low, .82f)).forEach {
             drawCircle(dim, 10.dp.toPx(), it); drawCircle(Background, 6.dp.toPx(), it)
         }
-        val g = Offset(w * .54f, h * .698f)
+        val g = on(green, .5f)
         drawCircle(Accent, 11.dp.toPx(), g); drawCircle(Background, 6.dp.toPx(), g)
     }
 }
