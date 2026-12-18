@@ -38,7 +38,11 @@ are not running); and visible crowding on buses.
 
 ## 2. Application overview
 
-![Gaja: Seoul transit, live. Explore, Plan trip and Route details](docs/screenshots/github-banner.png)
+[![Gaja: Seoul transit, live. Explore, Plan trip and Route details](docs/screenshots/github-banner.png)](docs/commercial/Gaja-4K60.mp4)
+
+**[Download the Gaja commercial](https://github.com/janekspalek/gaja/raw/refs/heads/main/docs/commercial/Gaja-4K60.mp4)** · 15 seconds · 4K UHD · 60 fps · 53 MiB
+
+The commercial follows a trip to COEX Mall from destination search through route selection and live navigation.
 
 Main flow (details in [section 3](#3-design-and-screens)):
 
@@ -332,6 +336,10 @@ were only committed and pushed when I asked for it.
 
 **How the results were checked:** Every change was built, the unit tests were run, and the app was
 checked on the Android emulator and compared with my design mockups before I accepted it.
+
+**Commercial production.** Codex animated the original Gaja screens and logo on a 3D phone.
+ElevenLabs generated the Seoul and bus scenes, music and sound effects. The 4K render uses
+upscaling and frame interpolation for the two 720p city clips.
 
 ## 8. Limitations
 
