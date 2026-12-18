@@ -23,17 +23,17 @@ import com.gaja.app.ui.theme.TextPrimary
 /** Numbered pin used for station exits (the design's white-ring circles; green when highlighted). */
 @Composable
 fun MarkerBadge(m: MapMarker) {
-    val size = if (m.highlighted) 34.dp else 28.dp
+    val size = if (m.highlighted) 26.dp else 22.dp
     Box(
         Modifier.size(size)
             .then(if (m.highlighted) Modifier.glow(Accent, radius = 10.dp, cornerRadius = 100.dp, alpha = 0.6f) else Modifier)
             .clip(CircleShape)
             .background(if (m.highlighted) Accent else Background.copy(alpha = 0.85f))
-            .border(2.dp, if (m.highlighted) Accent else TextPrimary.copy(alpha = 0.85f), CircleShape),
+            .border(1.6.dp, if (m.highlighted) Accent else TextPrimary.copy(alpha = 0.85f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(m.label, color = if (m.highlighted) OnAccent else TextPrimary, fontWeight = FontWeight.Bold,
-            fontSize = if (m.label.length > 1) 12.sp else 13.sp)
+            fontSize = if (m.label.length > 1) 10.sp else 11.sp)
     }
 }
 

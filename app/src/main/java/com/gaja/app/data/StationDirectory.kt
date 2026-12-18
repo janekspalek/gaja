@@ -46,7 +46,10 @@ class StationDirectory(private val network: Lazy<SubwayNetwork>, val samples: Sa
             facilities = sample?.facilities.orEmpty(),
             departures = sample?.departures.orEmpty(),
             platforms = lines.map { l ->
-                Platform(l, n.directions[l.key].orEmpty().map { PlatformDirection(it.next.removeSuffix(" Station"), it.nextKo, it.end?.removeSuffix(" Station")) })
+                Platform(l, n.directions[l.key].orEmpty().map { 
+                    PlatformDirection(it.next.removeSuffix(" Station"), it.nextKo, it.end?.removeSuffix(" Station"),
+                        it.after?.removeSuffix(" Station"), it.heading)
+                })
             },
             sample = sample != null,
         )

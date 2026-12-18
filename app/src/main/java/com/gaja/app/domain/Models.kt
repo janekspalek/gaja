@@ -173,8 +173,11 @@ enum class Crowding { QUIET, MODERATE, BUSY }
 
 enum class Facility { ELEVATOR, RESTROOM, LOCKERS, WIFI }
 
-/** One direction on a line: the next station and where the line ends that way (null on a loop). */
-data class PlatformDirection(val next: String, val nextKo: String, val end: String?)
+/**
+ * One direction on a line: the next station, the one after it, where the line ends that way (null on
+ * a loop) and its heading ("Northbound", "Inner circle").
+ */
+data class PlatformDirection(val next: String, val nextKo: String, val end: String?, val after: String? = null, val heading: String? = null)
 
 data class Platform(val line: Line, val directions: List<PlatformDirection>)
 

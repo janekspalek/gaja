@@ -109,6 +109,7 @@ fun MapboxGajaMap(
                         style.setStyleImportConfigProperty("basemap", "show3dObjects", Value.valueOf(true))
                         // Our own station dots and names replace the base map's transit labels.
                         style.setStyleImportConfigProperty("basemap", "showTransitLabels", Value.valueOf(false))
+                        if (latestContent.quietLabels) style.setStyleImportConfigProperty("basemap", "showPointOfInterestLabels", Value.valueOf(false))
                     }
                     runCatching {
                         NetworkLayers.ensure(mapView); NetworkLayers.push(mapView, latestNetwork); NetworkLayers.dim(mapView, latestDimmed)
@@ -227,7 +228,8 @@ private fun ensureLayers(mapView: MapView) {
 
     val color = Expression.toColor(Expression.get("color"))
     val isWalk = Expression.eq(Expression.get("mode"), Expression.literal("walk"))
-    val ride = Expression.not(isWalk)
+    val isOutline = Expression.eq(Expression.get("mode"), Expression.literal("outline"))
+    val ride = Expression.all(Expression.not(isWalk), Expression.not(isOutline))
     val opacity = Expression.get("opacity")
     // Widths grow with zoom so routes read at city scale and street scale alike.
     fun byZoom(vararg stops: Pair<Double, Double>) = Expression.interpolate {
@@ -276,6 +278,12 @@ private fun ensureLayers(mapView: MapView) {
         lineDasharray(listOf(0.0, 1.8)); lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND)
         lineEmissiveStrength(1.0)
     })
+    // Station concourse: a thin dashed accent outline under the exit badges.
+    style.addLayer(lineLayer("gaja-outline", LINES) {
+        filter(isOutline)
+        lineColor(Accent.hex()); lineWidth(1.6); lineOpacity(0.75); lineDasharray(listOf(3.0, 2.0))
+        lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
+    })
     style.addLayer(circleLayer("gaja-glow", POINTS) {
         filter(Expression.has("glow"))
         circleColor(color); circleRadius(Expression.get("glow")); circleOpacity(0.22); circleBlur(0.35)
@@ -299,6 +307,10 @@ private fun pushData(mapView: MapView, content: MapContent) {
             addStringProperty("color", leg.color().hex())
             addStringProperty("mode", if (leg.mode == Mode.WALK) "walk" else "ride")
             addNumberProperty("opacity", if (content.activeLeg >= 0 && i < content.activeLeg) 0.35 else 1.0)
+        }
+    } + content.outlines.filter { it.size >= 2 }.map { o ->
+        Feature.fromGeometry(LineString.fromLngLats(o.map { it.point() })).apply {
+            addStringProperty("mode", "outline"); addStringProperty("color", Accent.hex()); addNumberProperty("opacity", 1.0)
         }
     }
     val pointFeatures = buildList {

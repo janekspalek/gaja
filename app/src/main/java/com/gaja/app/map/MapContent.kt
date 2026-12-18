@@ -18,6 +18,10 @@ data class MapContent(
     val activeLeg: Int = -1,
     /** Labelled pins, e.g. station exit numbers. */
     val markers: List<MapMarker> = emptyList(),
+    /** Dashed accent outlines, e.g. a station's underground concourse. */
+    val outlines: List<List<LatLng>> = emptyList(),
+    /** Hide the base map's shop and place labels, for small maps that only show our own pins. */
+    val quietLabels: Boolean = false,
 )
 
 data class MapMarker(val location: LatLng, val label: String, val highlighted: Boolean = false)

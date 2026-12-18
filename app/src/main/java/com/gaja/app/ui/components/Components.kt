@@ -81,8 +81,8 @@ fun Line.color(): Color = when (mode) {
  * pill ([wide]); named subway lines are pills ("Shinbundang"); buses are rounded rectangles ("146").
  */
 @Composable
-fun LineChip(line: Line, modifier: Modifier = Modifier, size: Dp = 24.dp, wide: Boolean = false) {
-    val single = line.mode == Mode.SUBWAY && line.label.length == 1
+fun LineChip(line: Line, modifier: Modifier = Modifier, size: Dp = 24.dp, wide: Boolean = false, text: String = line.label) {
+    val single = line.mode == Mode.SUBWAY && text.length == 1
     val shape = when {
         line.mode == Mode.BUS -> RoundedCornerShape(size * 0.28f)
         else -> CircleShape
@@ -96,7 +96,7 @@ fun LineChip(line: Line, modifier: Modifier = Modifier, size: Dp = 24.dp, wide: 
             .padding(horizontal = if (single && !wide) 0.dp else size * 0.3f),
         contentAlignment = Alignment.Center,
     ) {
-        Text(line.label, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = (size.value * 0.55f).sp,
+        Text(text, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = (size.value * (if (text != line.label) 0.52f else 0.55f)).sp,
             letterSpacing = (-0.02).em, maxLines = 1)
     }
 }

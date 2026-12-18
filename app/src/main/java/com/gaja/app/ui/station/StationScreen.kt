@@ -49,6 +49,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import com.gaja.app.R
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,13 +89,16 @@ import com.gaja.app.ui.theme.TextTertiary
 import com.gaja.app.ui.theme.Warning
 import kotlin.math.roundToInt
 
-private enum class StationTab(val label: String) { TRAINS("Trains"), BUSES("Buses"), EXITS("Exits") }
+private enum class StationTab(val label: String) { DEPARTURES("Departures"), EXITS("Exits") }
 
 /** Buses outside the station: null while loading, [BusBoard.Unavailable] without the live feed. */
 sealed interface BusBoard {
     data object Unavailable : BusBoard
     data class Live(val departures: List<Departure>) : BusBoard
 }
+
+private val Hairline = Color.White.copy(alpha = 0.07f)
+private val MeterOff = Color(0xFF3A4150)
 
 @Composable
 fun StationScreen(
@@ -106,8 +113,8 @@ fun StationScreen(
 ) {
     val context = LocalContext.current
     val tabs = StationTab.entries.filter { it != StationTab.EXITS || station.exits.isNotEmpty() }
-    var tab by rememberSaveable { mutableStateOf(StationTab.TRAINS) }
-    if (tab !in tabs) tab = StationTab.TRAINS
+    var tab by rememberSaveable { mutableStateOf(StationTab.DEPARTURES) }
+    if (tab !in tabs) tab = StationTab.DEPARTURES
     // Stop displays change every few tens of seconds; refreshed once a minute while open.
     var buses by remember(station.id) { mutableStateOf<BusBoard?>(null) }
     LaunchedEffect(station.id) {
@@ -128,8 +135,12 @@ fun StationScreen(
         if (min <= 20) "$min min walk" else "${meters(m.roundToInt())} away"
     }
 
-    Column(Modifier.fillMaxSize().background(Background).verticalScroll(rememberScrollState())) {
-        Row(Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Column(
+        Modifier.fillMaxSize().background(Background).verticalScroll(rememberScrollState())
+            .statusBarsPadding().padding(horizontal = 16.dp).padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BackButton(onBack)
             Spacer(Modifier.weight(1f))
             RoundIconButton(vector(R.drawable.ic_share), "Share", {
@@ -137,82 +148,60 @@ fun StationScreen(
                     "https://maps.google.com/?q=${station.location.lat},${station.location.lng}"
                 context.startActivity(Intent.createChooser(
                     Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
-            })
-            Spacer(Modifier.width(10.dp))
+            }, bordered = false)
+            Spacer(Modifier.width(8.dp))
             RoundIconButton(vector(R.drawable.ic_bookmark), if (saved) "Remove from saved" else "Save station",
-                onToggleSaved, tint = if (saved) Accent else TextPrimary)
+                onToggleSaved, tint = if (saved) Accent else TextPrimary, bordered = false)
         }
 
-        Column(Modifier.padding(horizontal = 20.dp)) {
+        Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(buildAnnotatedString {
-                withStyle(MaterialTheme.typography.displayLarge.toSpanStyle().copy(color = TextPrimary)) { append(station.name) }
-                withStyle(SpanStyle(fontSize = 18.sp, color = TextTertiary, fontWeight = FontWeight.Bold)) { append("  ${station.nameKo}") }
+                withStyle(SpanStyle(fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.03).em, color = TextPrimary)) { append(station.name) }
+                withStyle(SpanStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium, color = TextTertiary)) { append("  ${station.nameKo}") }
             })
-            Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                station.lines.forEach { LineChip(it, size = 22.dp); Spacer(Modifier.width(6.dp)) }
-                Spacer(Modifier.width(6.dp))
-                MetaText(listOfNotNull(station.code, away).joinToString(" · "))
+                station.lines.forEach { LineChip(it, size = 22.dp, text = chipText(it)); Spacer(Modifier.width(6.dp)) }
+                Spacer(Modifier.width(4.dp))
+                Text(listOfNotNull(station.code.ifBlank { null }, away).joinToString(" · "), color = TextTertiary, fontSize = 13.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
 
-        Spacer(Modifier.height(16.dp))
-        // Exit pins where exits are known; otherwise one pin for the station.
-        val markers = station.exits.map { MapMarker(it.location, it.number, highlighted = it.number == selectedExit) }
-            .ifEmpty { listOf(MapMarker(station.location, "", highlighted = true)) }
-        val focus = station.exits.firstOrNull { it.number == selectedExit }
-        val map = com.gaja.app.map.rememberMapController()
-        Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(174.dp)
-            .clip(RoundedCornerShape(22.dp)).border(1.dp, Stroke, RoundedCornerShape(22.dp))) {
-            GajaMap(
-                content = MapContent(user = user, markers = markers),
-                camera = MapCamera.Center(focus?.location?.let { midpoint(it, station.location) } ?: station.location,
-                    zoom = if (station.exits.isEmpty()) 15.4 else 16.1, pitch = 45.0, token = selectedExit.hashCode()),
-                modifier = Modifier.fillMaxSize(),
-                controller = map,
-            )
-            com.gaja.app.map.ZoomControls(map, Modifier.align(Alignment.BottomEnd).padding(8.dp), size = 34.dp)
-        }
+        ExitMap(station, user, selectedExit)
 
-        Spacer(Modifier.height(16.dp))
         Segmented(tabs, tab) { tab = it }
-        Spacer(Modifier.height(8.dp))
 
         when (tab) {
-            StationTab.TRAINS -> Trains(station)
-            StationTab.BUSES -> Buses(buses)
-            StationTab.EXITS -> Exits(station, user, selectedExit) { selectedExit = it.number }
+            StationTab.DEPARTURES -> Departures(station, buses)
+            StationTab.EXITS -> Exits(station, user, selectedExit, nearestExit?.number) { selectedExit = it.number }
         }
 
-        MetaText(
+        Text(
             when (tab) {
-                StationTab.BUSES -> "Live from Seoul's bus stop displays"
                 StationTab.EXITS -> "Sample exits · not every exit may be listed"
-                StationTab.TRAINS -> if (station.departures.isNotEmpty()) "Train times are sample data · live subway times aren't available yet"
-                    else "Live subway times aren't available yet"
+                StationTab.DEPARTURES -> (if (station.departures.isNotEmpty()) "Train times are sample data" else "Live train times aren't available yet") +
+                    if ((buses as? BusBoard.Live)?.departures?.isNotEmpty() == true) " · buses are live" else ""
             },
-            Modifier.padding(horizontal = 20.dp, vertical = 12.dp), color = TextTertiary,
+            color = TextTertiary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 4.dp),
         )
 
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        if (station.facilities.isNotEmpty()) Row(
+            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             station.facilities.forEach { FacilityChip(it) }
         }
-        if (station.facilities.isNotEmpty()) Spacer(Modifier.height(12.dp))
-        Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
-            com.gaja.app.ui.components.PrimaryButton("Directions to ${station.name}", onDirections, Modifier.fillMaxWidth())
-        }
-        Spacer(Modifier.navigationBarsPadding().height(16.dp))
+        com.gaja.app.ui.components.PrimaryButton("Directions to ${station.name}", onDirections, Modifier.fillMaxWidth())
+        Spacer(Modifier.navigationBarsPadding().height(10.dp))
     }
 }
 
 @Composable
 private fun vector(id: Int): ImageVector = ImageVector.vectorResource(id)
 
-/** Centre between the station and the chosen exit, so both stay in view. */
-private fun midpoint(a: LatLng, b: LatLng) = LatLng((a.lat * 2 + b.lat) / 3, (a.lng * 2 + b.lng) / 3)
+/** Short Korean names fit the chip ("신분당"); numbered lines keep their number. */
+private fun chipText(l: Line): String =
+    if (l.key.length in 2..3 && l.key.none { it.isDigit() } && l.key.any { it in '가'..'힣' }) l.key else l.label
 
 private fun lineName(l: Line): String = when {
     l.key.length == 1 && l.key[0].isDigit() -> "Line ${l.key}"
@@ -220,69 +209,94 @@ private fun lineName(l: Line): String = when {
     else -> "${l.label} Line"
 }
 
+/** Exit badges around the station, with the concourse as a dashed ring just inside them. */
+@Composable
+private fun ExitMap(station: Station, user: LatLng?, selected: String?) {
+    val markers = station.exits.map { MapMarker(it.location, it.number, highlighted = it.number == selected) }
+        .ifEmpty { listOf(MapMarker(station.location, "", highlighted = true)) }
+    val ring = remember(station) { concourse(station) }
+    Box(Modifier.fillMaxWidth().height(172.dp).clip(RoundedCornerShape(20.dp)).border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(20.dp))) {
+        GajaMap(
+            content = MapContent(user = user, markers = markers, outlines = listOfNotNull(ring), quietLabels = true),
+            camera = if (station.exits.size >= 2) MapCamera.Fit(station.exits.map { it.location }, pitch = 35.0)
+                else MapCamera.Center(station.location, zoom = 15.6, pitch = 35.0),
+            modifier = Modifier.fillMaxSize(),
+            interactive = true,
+        )
+    }
+}
+
+/** A closed ring through the exits in order around the station, pulled 25% towards its centre. */
+private fun concourse(station: Station): List<LatLng>? {
+    if (station.exits.size < 3) return null
+    val c = station.location
+    val pts = station.exits.map { it.location }
+        .sortedBy { Math.atan2(it.lat - c.lat, (it.lng - c.lng) * Math.cos(Math.toRadians(c.lat))) }
+        .map { LatLng(c.lat + (it.lat - c.lat) * 0.75, c.lng + (it.lng - c.lng) * 0.75) }
+    return pts + pts.first()
+}
+
 @Composable
 private fun Segmented(tabs: List<StationTab>, tab: StationTab, onSelect: (StationTab) -> Unit) {
     Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp)).background(Card).padding(4.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         tabs.forEach { t ->
-            val label = t.label
             val sel = t == tab
             Box(
-                Modifier.weight(1f).fillMaxHeight()
-                    .then(if (sel) Modifier.glow(Accent, radius = 14.dp, cornerRadius = 11.dp, alpha = 0.35f) else Modifier)
-                    .clip(RoundedCornerShape(11.dp)).background(if (sel) Accent else Card).clickable { onSelect(t) },
+                Modifier.weight(1f).height(38.dp)
+                    .then(if (sel) Modifier.glow(Accent, radius = 14.dp, cornerRadius = 11.dp, alpha = 0.45f) else Modifier)
+                    .clip(RoundedCornerShape(11.dp)).background(if (sel) Accent else Color.Transparent).clickable { onSelect(t) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, color = if (sel) OnAccent else TextSecondary, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                Text(t.label, color = if (sel) Background else TextSecondary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             }
         }
     }
 }
 
-/**
- * Each line with its directions: the next station and where the line ends that way. Stations with
- * sample times show them on the matching direction.
- */
+/** One row per direction on each line, then live buses at the stops outside. */
 @Composable
-private fun Trains(station: Station) {
-    if (station.platforms.isEmpty()) { Departures(station); return }
-    Column(Modifier.padding(horizontal = 20.dp)) {
-        station.platforms.forEach { p ->
-            Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LineChip(p.line, size = 24.dp)
-                Spacer(Modifier.width(10.dp))
-                Text(lineName(p.line), style = MaterialTheme.typography.titleMedium)
-            }
-            Spacer(Modifier.height(10.dp))
+private fun Departures(station: Station, buses: BusBoard?) {
+    Column(Modifier.padding(horizontal = 4.dp)) {
+        val lines = station.platforms.ifEmpty { station.departures.map { it.line }.distinctBy { it.key }.map { com.gaja.app.domain.Platform(it, emptyList()) } }
+        lines.forEachIndexed { i, p ->
+            if (i > 0) Spacer(Modifier.height(14.dp))
+            LineHeader { LineChip(p.line, size = 22.dp, text = chipText(p.line)); Spacer(Modifier.width(8.dp)); Text(lineName(p.line), fontSize = 14.sp, fontWeight = FontWeight.Bold) }
             val samples = station.departures.filter { it.line.key == p.line.key }
+            if (p.directions.isEmpty()) samples.forEach { d ->
+                DirectionRow(d.headsign, d.direction, d.crowding, d.minutes, d.nextMinutes.firstOrNull())
+            }
             p.directions.forEach { d ->
-                val sample = samples.firstOrNull { it.headsign.startsWith(d.next, ignoreCase = true) }
-                HorizontalDivider(color = Stroke)
-                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(vector(R.drawable.ic_chevron_right), null, tint = p.line.color(), modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(buildAnnotatedString {
-                            append(d.next)
-                            withStyle(SpanStyle(color = TextTertiary, fontSize = 13.sp, fontWeight = FontWeight.Medium)) { append("  ${d.nextKo}") }
-                        }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        MetaText(
-                            when {
-                                d.end == null -> sample?.direction ?: "Circle line"
-                                d.end == d.next -> "Last stop"
-                                else -> "towards ${d.end}"
-                            },
-                            color = TextTertiary, style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    sample?.let {
-                        Text(buildAnnotatedString {
-                            withStyle(Numbers.List.toSpanStyle()) { append("${it.minutes}") }
-                            withStyle(Numbers.ListUnit.toSpanStyle()) { append(" min") }
-                        }, color = TextSecondary)
-                    }
+                // Sample headsigns use short names ("Gyodae · Seocho"), so match on any station named.
+                val sample = samples.firstOrNull { s ->
+                    listOfNotNull(d.next, d.after, d.end).any { n -> s.headsign.split(" · ").any { it.equals(n, ignoreCase = true) } }
+                }
+                val title = sample?.headsign ?: when {
+                    d.end == null -> listOfNotNull(d.next, d.after).joinToString(" · ")
+                    d.end == d.next -> d.next
+                    else -> "${d.next} · ${d.end}"
+                }
+                val heading = when {
+                    d.end == d.next -> "Last stop"
+                    else -> d.heading ?: sample?.direction ?: d.end?.let { "towards $it" } ?: "Circle line"
+                }
+                DirectionRow(title, heading, sample?.crowding, sample?.minutes, sample?.nextMinutes?.firstOrNull())
+            }
+        }
+        when (buses) {
+            null -> { Spacer(Modifier.height(14.dp)); SkeletonCard() }
+            BusBoard.Unavailable -> {}
+            is BusBoard.Live -> if (buses.departures.isNotEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                LineHeader {
+                    Icon(com.gaja.app.ui.components.modeIcon(com.gaja.app.domain.Mode.BUS), null, tint = TextSecondary, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp)); Text("Buses outside", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                buses.departures.take(5).forEach { d ->
+                    HorizontalDivider(color = Hairline)
+                    DepartureRow(d, horizontalPadding = 0.dp)
                 }
             }
         }
@@ -290,59 +304,36 @@ private fun Trains(station: Station) {
 }
 
 @Composable
-private fun Buses(board: BusBoard?) {
-    when (board) {
-        null -> Column(Modifier.padding(16.dp)) { repeat(3) { SkeletonCard(Modifier.padding(vertical = 4.dp)) } }
-        BusBoard.Unavailable -> MetaText("Live bus times are unavailable right now.", Modifier.padding(20.dp), color = TextSecondary)
-        is BusBoard.Live -> if (board.departures.isEmpty()) {
-            MetaText("No buses due at the stops by this station.", Modifier.padding(20.dp), color = TextSecondary)
-        } else Column {
-            board.departures.forEach { d ->
-                HorizontalDivider(color = Stroke, modifier = Modifier.padding(horizontal = 20.dp))
-                DepartureRow(d)
-            }
-        }
-    }
+private fun LineHeader(content: @Composable () -> Unit) {
+    Row(Modifier.padding(top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) { content() }
 }
 
 @Composable
-private fun Departures(station: Station) {
-    val byLine = station.departures.groupBy { it.line.key }
-    Column(Modifier.padding(horizontal = 20.dp)) {
-        byLine.forEach { (_, deps) ->
-            val line = deps.first().line
-            Spacer(Modifier.height(16.dp))
+private fun DirectionRow(title: String, heading: String, crowding: Crowding?, minutes: Int?, next: Int?) {
+    HorizontalDivider(color = Hairline)
+    Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = TextPrimary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                LineChip(line, size = 24.dp)
-                Spacer(Modifier.width(10.dp))
-                Text(lineName(line), style = MaterialTheme.typography.titleMedium)
-            }
-            Spacer(Modifier.height(10.dp))
-            deps.forEach { d ->
-                HorizontalDivider(color = Stroke)
-                Row(Modifier.fillMaxWidth().height(51.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(d.headsign, style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(2.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            MetaText("${d.direction} · ", color = TextTertiary, style = MaterialTheme.typography.bodySmall)
-                            CrowdingBars(d.crowding)
-                            Spacer(Modifier.width(6.dp))
-                            MetaText(d.crowding.label(), color = TextTertiary, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    Icon(vector(R.drawable.ic_live), "Live", tint = Accent.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(buildAnnotatedString {
-                        withStyle(Numbers.List.toSpanStyle()) { append("${d.minutes}") }
-                        withStyle(Numbers.ListUnit.toSpanStyle()) { append(" min") }
-                    }, color = Accent)
-                    if (d.nextMinutes.isNotEmpty()) {
-                        Spacer(Modifier.width(16.dp))
-                        Text("${d.nextMinutes.first()} min", color = TextSecondary, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp))
-                    }
+                Text(if (crowding != null) "$heading · " else heading, color = TextTertiary, fontSize = 12.5.sp)
+                crowding?.let {
+                    CrowdingBars(it); Spacer(Modifier.width(6.dp))
+                    Text(it.label(), color = TextTertiary, fontSize = 12.5.sp)
                 }
             }
+        }
+        if (minutes != null) {
+            Spacer(Modifier.width(12.dp))
+            Icon(vector(R.drawable.ic_live), "Live", tint = Accent, modifier = Modifier.size(13.dp))
+            Spacer(Modifier.width(5.dp))
+            Text(buildAnnotatedString {
+                withStyle(SpanStyle(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.02).em)) { append("$minutes") }
+                withStyle(SpanStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold)) { append(" min") }
+            }, color = Accent)
+            Spacer(Modifier.width(12.dp))
+            Text(next?.let { "$it min" }.orEmpty(), color = TextTertiary, fontSize = 13.sp, maxLines = 1,
+                textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 44.dp))
         }
     }
 }
@@ -353,45 +344,42 @@ private fun Crowding.label() = when (this) {
     Crowding.BUSY -> "Busy"
 }
 
-/** Three rising bars; filled up to the crowding level. */
+/** Three rising bars, filled up to the crowding level. */
 @Composable
 private fun CrowdingBars(c: Crowding) {
     val level = c.ordinal + 1
-    val color = when (c) { Crowding.BUSY -> Warning; else -> TextSecondary }
-    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        listOf(5, 8, 11).forEachIndexed { i, h ->
-            Box(Modifier.width(3.dp).height(h.dp).clip(RoundedCornerShape(2.dp))
-                .background(if (i < level) color else Stroke))
+    Row(Modifier.height(12.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        listOf(6, 9, 12).forEachIndexed { i, h ->
+            Box(Modifier.width(4.dp).height(h.dp).clip(RoundedCornerShape(2.dp)).background(if (i < level) TextSecondary else MeterOff))
         }
     }
 }
 
 @Composable
-private fun Exits(station: Station, user: LatLng?, selected: String?, onSelect: (StationExit) -> Unit) {
-    Column(Modifier.padding(horizontal = 20.dp)) {
-        station.exits.forEach { e ->
+private fun Exits(station: Station, user: LatLng?, selected: String?, closest: String?, onSelect: (StationExit) -> Unit) {
+    val exits = remember(station, user) {
+        user?.let { u -> station.exits.sortedBy { Geo.distanceMeters(it.location, u) } } ?: station.exits
+    }
+    Column(Modifier.padding(horizontal = 4.dp)) {
+        exits.forEach { e ->
             val sel = e.number == selected
-            HorizontalDivider(color = Stroke)
+            HorizontalDivider(color = Hairline)
             Row(
-                Modifier.fillMaxWidth().clickable { onSelect(e) }.padding(vertical = 12.dp),
+                Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable { onSelect(e) }.padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(36.dp).clip(CircleShape).background(if (sel) Accent else Background)
-                        .border(2.dp, if (sel) Accent else TextPrimary, CircleShape),
+                    Modifier.size(28.dp).clip(CircleShape).background(if (sel) Accent else Card)
+                        .border(1.6.dp, if (sel) Accent else Color(0xFFC7CDD6), CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Text(e.number, color = if (sel) OnAccent else TextPrimary, fontWeight = FontWeight.Bold) }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Exit ${e.number}", style = MaterialTheme.typography.titleMedium)
-                    if (e.landmark.isNotBlank()) MetaText(e.landmark, color = TextTertiary)
-                }
-                user?.let {
-                    val m = Geo.distanceMeters(it, e.location)
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("${Geo.walkMinutes(m)} min", color = if (sel) Accent else TextPrimary, fontWeight = FontWeight.SemiBold)
-                        MetaText(meters(m.roundToInt()), color = TextTertiary)
-                    }
+                ) { Text(e.number, color = if (sel) Background else TextPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp) }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(e.landmark.ifBlank { "Exit ${e.number}" }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                    val walk = user?.let { Geo.distanceMeters(it, e.location) }?.let { m -> "${Geo.walkMinutes(m)} min walk · ${meters(m.roundToInt())}" }
+                    val sub = listOfNotNull(if (e.number == closest && user != null) "Closest to you" else null,
+                        if (e.landmark.isNotBlank()) "Exit ${e.number}" else null, walk).joinToString(" · ")
+                    if (sub.isNotEmpty()) Text(sub, color = if (e.number == closest && user != null) Accent else TextTertiary, fontSize = 12.5.sp)
                 }
             }
         }
@@ -407,12 +395,11 @@ private fun FacilityChip(f: Facility) {
         Facility.WIFI -> R.drawable.ic_wifi to "Free Wi-Fi"
     }
     Row(
-        Modifier.height(34.dp).clip(RoundedCornerShape(12.dp)).background(Card).border(1.dp, Stroke, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp),
+        Modifier.height(34.dp).clip(RoundedCornerShape(10.dp)).background(Card).padding(horizontal = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(vector(icon), null, tint = TextSecondary, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(7.dp))
-        Text(label, color = TextPrimary, style = MaterialTheme.typography.labelMedium)
+        Icon(vector(icon), null, tint = TextSecondary, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = TextSecondary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
     }
 }
-

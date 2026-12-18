@@ -72,8 +72,11 @@ class SubwayNetwork(private val data: Data) {
             }
     }
 
-    /** One direction from a platform: the next station, and the end of the line that way (null on a loop). */
-    data class Direction(val next: String, val nextKo: String, val end: String?)
+    /**
+     * One direction from a platform: the next station, the one after it, the end of the line that way
+     * (null on a loop) and a heading riders know it by ("Northbound", "Inner circle").
+     */
+    data class Direction(val next: String, val nextKo: String, val end: String?, val after: String? = null, val heading: String? = null)
 
     /** A station as one place, however many lines stop there. [key] is its bare Korean name. */
     data class NetworkStation(
@@ -144,10 +147,31 @@ class SubwayNetwork(private val data: Data) {
     /** From [code] on [line]: each neighbour, and the station the line ends at going that way. */
     private fun directions(line: String, code: String): List<Direction> {
         val adj = graph[line] ?: return emptyList()
+        val here = data.stations.getValue(code)
         return adj[code].orEmpty().map { n ->
             val next = data.stations.getValue(n)
-            Direction(next.en ?: next.name, bareName(next.name), end(adj, code, n)?.let { e -> data.stations.getValue(e).let { it.en ?: it.name } })
+            val e = end(adj, code, n)
+            Direction(
+                next.en ?: next.name, bareName(next.name), e?.let { data.stations.getValue(it).let { s -> s.en ?: s.name } },
+                after = adj[n].orEmpty().firstOrNull { it != code }?.let { data.stations.getValue(it).let { s -> s.en ?: s.name } },
+                heading = if (e == null) loopSide(code, n) else bound(here, data.stations.getValue(e)),
+            )
         }
+    }
+
+    /** Line 2's loop: codes rise clockwise (City Hall 201 → Euljiro → ... → Gangnam 222), the outer circle. */
+    private fun loopSide(from: String, next: String): String? {
+        val x = from.toIntOrNull() ?: return null
+        val y = next.toIntOrNull() ?: return null
+        return if (y - x == 1 || (x == 243 && y == 201)) "Outer circle" else "Inner circle"
+    }
+
+    /** "Northbound" etc., by where the line's end lies from here. */
+    private fun bound(from: StationDto, to: StationDto): String {
+        val dLat = to.lat - from.lat
+        val dLng = (to.lng - from.lng) * Math.cos(Math.toRadians(from.lat))
+        return if (Math.abs(dLat) >= Math.abs(dLng)) (if (dLat > 0) "Northbound" else "Southbound")
+        else (if (dLng > 0) "Eastbound" else "Westbound")
     }
 
     /**
@@ -176,10 +200,7 @@ class SubwayNetwork(private val data: Data) {
         val b = resolve(leg.toId, leg.to.local ?: leg.to.name, line) ?: return null
         val next = shortestPath(adj, a, b)?.getOrNull(1) ?: return null
         end(adj, a, next)?.let { e -> return data.stations.getValue(e).let { it.en ?: bareName(it.name) }.removeSuffix(" Station") }
-        // Line 2's loop: codes rise clockwise (City Hall 201 → Euljiro → ... → Gangnam 222), the outer circle.
-        val (x, y) = (a.toIntOrNull() ?: return null) to (next.toIntOrNull() ?: return null)
-        val clockwise = (y - x == 1) || (x == 243 && y == 201)
-        return if (clockwise) "Outer circle" else "Inner circle"
+        return loopSide(a, next)
     }
 
     fun fill(routes: List<Route>): List<Route> =routes.map { r -> r.copy(legs = r.legs.map(::fill)) }

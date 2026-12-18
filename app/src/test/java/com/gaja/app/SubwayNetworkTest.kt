@@ -117,6 +117,22 @@ class SubwayNetworkTest {
         assertEquals("Sinsa", shin["Sinnonhyeon"])
     }
 
+    @Test fun directionsNameTheStationAfterAndTheHeading() {
+        val s = net.station("강남")!!
+        // Line 2's loop: codes rise clockwise, so Gyodae (223) is the outer circle and Yeoksam (221) the inner.
+        val loop = s.directions.getValue("2").associateBy { it.next }
+        assertEquals("Outer circle", loop.getValue("Seoul Nat'l Univ. of Education").heading)
+        assertEquals("Seocho", loop.getValue("Seoul Nat'l Univ. of Education").after)
+        assertEquals("Inner circle", loop.getValue("Yeoksam").heading)
+        assertEquals("Seolleung", loop.getValue("Yeoksam").after)
+        // Anywhere else the heading is the compass side of the line's end.
+        val shin = s.directions.getValue("신분당").associateBy { it.next }
+        assertEquals("Southbound", shin.getValue("Yangjae").heading)
+        assertEquals("Yangjae Citizen's Forest", shin.getValue("Yangjae").after)
+        assertEquals("Northbound", shin.getValue("Sinnonhyeon").heading)
+        assertEquals("Nonhyeon", shin.getValue("Sinnonhyeon").after)
+    }
+
     @Test fun terminusHasOneDirection() {
         val s = net.station("오이도")!!
         assertEquals(true, s.directions.getValue("4").size == 1)
