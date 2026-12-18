@@ -1,6 +1,19 @@
 package com.gaja.app.ui.about
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.gaja.app.R
+import com.gaja.app.ui.theme.Stroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,11 +71,30 @@ fun AboutScreen(usingMock: Boolean, mapboxConfigured: Boolean, onBack: () -> Uni
             }
         }
         SectionCard(Modifier.fillMaxWidth()) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("Data sources", style = MaterialTheme.typography.titleMedium)
                 // KOGL Type 1 (공공누리 제1유형) requires crediting the source.
-                MetaText("Route data: 서울특별시_대중교통환승경로 조회 서비스, Seoul Metropolitan Government, via 공공데이터포털 (data.go.kr). Licensed under KOGL Type 1 (공공누리 제1유형).")
-                MetaText("Map: © Mapbox · © OpenStreetMap contributors.")
+                Source(
+                    "Routes, buses and stops",
+                    "Seoul Metropolitan Government (서울특별시) transit services, including 대중교통환승경로 조회 서비스, " +
+                        "via the open data portal 공공데이터포털. Licensed under KOGL Type 1 (공공누리 제1유형).",
+                    "data.go.kr" to "https://www.data.go.kr",
+                    "KOGL Type 1" to "https://www.kogl.or.kr/info/licenseType1.do",
+                )
+                SourceDivider()
+                Source(
+                    "Subway stations",
+                    "Station names and coordinates from Seoul Metro (서울교통공사) and the Korea Rail Information Center.",
+                    "Seoul Metro data" to "https://www.data.go.kr/data/15099316/fileData.do",
+                    "Korea Rail" to "https://data.kric.go.kr/rips/M_01_01/detail.do?id=32",
+                )
+                SourceDivider()
+                Source(
+                    "Map",
+                    "© Mapbox, © OpenStreetMap contributors.",
+                    "Mapbox" to "https://www.mapbox.com/about/maps/",
+                    "OpenStreetMap" to "https://www.openstreetmap.org/copyright",
+                )
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -77,3 +109,31 @@ private fun Status(label: String, value: String) {
         MetaText(value)
     }
 }
+
+/** One credited source: what it is, then links to read more. */
+@Composable
+private fun Source(title: String, description: String, vararg links: Pair<String, String>) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        MetaText(description, color = TextTertiary)
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            links.forEach { (label, url) -> SourceLink(label, url) }
+        }
+    }
+}
+
+@Composable
+private fun SourceLink(label: String, url: String) {
+    val uris = LocalUriHandler.current
+    Row(
+        Modifier.heightIn(min = 40.dp)
+            .clickable(onClickLabel = "Open $label", role = Role.Button) { uris.openUri(url) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Icon(ImageVector.vectorResource(R.drawable.ic_chevron_right), null, tint = Accent, modifier = Modifier.size(16.dp))
+    }
+}
+
+@Composable
+private fun SourceDivider() = HorizontalDivider(color = Stroke)
