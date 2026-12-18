@@ -40,7 +40,7 @@ internal object NetworkLayers {
 
     fun features(data: SubwayNetwork.MapData) = Features(
         FeatureCollection.fromFeatures(data.lines.map { l ->
-            Feature.fromGeometry(LineString.fromLngLats(l.points.map { Point.fromLngLat(it.lng, it.lat) })).apply {
+            Feature.fromGeometry(LineString.fromLngLats(Curve.smooth(l.points).map { Point.fromLngLat(it.lng, it.lat) })).apply {
                 addStringProperty("color", LineColors.subway(l.line).hex())
             }
         }),

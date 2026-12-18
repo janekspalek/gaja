@@ -324,7 +324,9 @@ private fun ensureLayers(mapView: MapView) {
 private fun pushData(mapView: MapView, content: MapContent) {
     val style = mapView.mapboxMap.style ?: return
     val lineFeatures = content.legs.mapIndexed { i, leg ->
-        Feature.fromGeometry(LineString.fromLngLats(leg.drawPath.map { it.point() })).apply {
+        // Subway legs run station to station; curve them like the network lines they sit on.
+        val path = if (leg.mode == Mode.SUBWAY) Curve.smooth(leg.drawPath) else leg.drawPath
+        Feature.fromGeometry(LineString.fromLngLats(path.map { it.point() })).apply {
             addStringProperty("color", leg.color().hex())
             addStringProperty("mode", if (leg.mode == Mode.WALK) "walk" else "ride")
             addNumberProperty("opacity", if (content.activeLeg >= 0 && i < content.activeLeg) 0.35 else 1.0)
