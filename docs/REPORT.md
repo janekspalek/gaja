@@ -1,9 +1,5 @@
 # Gaja: project report
 
-> **Status: structure only.** Each section lists what to cover. Replace the `TODO` lines and the
-> italic hints with your own text, then delete this note.
-> Screenshots are in [`screenshots/`](screenshots/); paths below already point to them.
-
 ---
 
 ## Contents
@@ -69,6 +65,49 @@ Explore ── "Where to?" ──► Search ──► Route options ──► Ro
 | Version | 0.1 |
 
 ## 3. Design
+
+The screens were designed first as mockups in Claude Design and then built in Jetpack Compose to match.
+The app has one dark "night" theme, because it is mostly used outside and at night, and a dark map
+makes the coloured subway lines and live times easy to see.
+
+**Brand.** 가자 means "let's go" in Korean. The logo is a lowercase *g* drawn as a route: the bowl is the
+loop of a line and the tail ends in a station dot.
+
+![Gaja brand: app icon, wordmark and colours](design/brand.png)
+
+**Colours and type.**
+
+| Role | Value |
+|---|---|
+| Background | `#0A0C10` |
+| Sheets and cards | `#12161D`, `#1A1F28` |
+| Text | `#F3F5F8`, secondary `#B7BEC9` |
+| Accent (buttons, live times, your location) | `#3DDC97` |
+| Fonts | Inter for the interface, Space Grotesk for the wordmark and large numbers |
+
+**Map.** The map uses the Mapbox Standard style with its night preset, 3D buildings and a 55° camera
+pitch. Gaja draws the subway network on top: every line in its official colour with a soft glow,
+placed above the roads and below the labels.
+
+![Night map style](design/night-map-style.png)
+
+**Design and app side by side.** Mockup on the left of each pair, the finished app on the right.
+
+<table>
+<tr>
+<td width="16%"><img src="design/explore.png" alt="Explore mockup"></td>
+<td width="16%"><img src="screenshots/explore.png" alt="Explore in the app"></td>
+<td width="16%"><img src="design/route-options.png" alt="Route options mockup"></td>
+<td width="16%"><img src="screenshots/route-options.png" alt="Route options in the app"></td>
+<td width="16%"><img src="design/live-trip.png" alt="Live trip mockup"></td>
+<td width="16%"><img src="screenshots/live-trip.png" alt="Live trip in the app"></td>
+</tr>
+<tr>
+<td colspan="2" align="center">Explore</td>
+<td colspan="2" align="center">Route options</td>
+<td colspan="2" align="center">Live trip</td>
+</tr>
+</table>
 
 ## 4. User flow and screens
 
@@ -153,7 +192,8 @@ timetable.</td>
 <td width="33%"></td>
 </tr>
 <tr>
-<td><b>Departures.</b> Trains per line and direction with crowding, then buses outside.</td>
+<td><b>Departures.</b> Trains per line and direction with crowding, then live buses outside. Train
+times are sample data for now (see section 9).</td>
 <td><b>Exits.</b> Exit map and list, sorted by walking distance, with the closest exit highlighted.</td>
 <td></td>
 </tr>
