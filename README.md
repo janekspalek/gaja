@@ -13,7 +13,7 @@ Gaja ("let's go" in Korean) is an Android app for getting around Seoul on public
 transit apps such as Naver Map and KakaoMap work well, but they are built for people who read Korean.
 Gaja uses Seoul's open transit data and puts it in an English, map-first interface that is easy to read.
 
-![Gaja preview](docs/screenshots/banner.png)
+![Gaja: Seoul transit, live.](docs/screenshots/github-banner.png)
 
 > All screenshots are from the app running on an Android emulator with **live data**: real routes, real bus
 > arrivals and real crowding, located near Gangnam Station.

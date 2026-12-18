@@ -43,7 +43,7 @@ are not running); and visible crowding on buses.
 
 ## 2. Application overview
 
-![Gaja: Explore, Plan trip, Route details and Live trip](screenshots/banner.png)
+![Gaja: Seoul transit, live. Explore, Plan trip and Route details](screenshots/github-banner.png)
 
 Main flow (details in [section 4](#4-user-flow-and-screens)):
 
