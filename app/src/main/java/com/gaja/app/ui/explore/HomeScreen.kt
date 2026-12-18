@@ -137,12 +137,13 @@ fun HomeScreen(
     onClearRecents: () -> Unit,
     onClearRides: () -> Unit,
     onRefreshNearby: () -> Unit = {},
+    onLocate: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(HomeTab.EXPLORE) }
     Column(Modifier.fillMaxSize().background(Background)) {
         Box(Modifier.weight(1f)) {
             when (tab) {
-                HomeTab.EXPLORE -> Explore(state, usingMock, onSearch, onPlace, onProfile, onStation, onOpenSaved, onSetSlot, onRefreshNearby)
+                HomeTab.EXPLORE -> Explore(state, usingMock, onSearch, onPlace, onProfile, onStation, onOpenSaved, onSetSlot, onRefreshNearby, onLocate)
                 HomeTab.ROUTES -> RecentRoutes(state.recents, onRecent, onSearch, onClearRecents)
                 HomeTab.TICKETS -> com.gaja.app.ui.tickets.TicketsTab(state.rides, onSearch, onClearRides)
                 HomeTab.SAVED -> SavedTab(state.saved, shortcuts, onOpenSaved, onSetSlot, onAddPlace, onRename, onRemove, onPlace)
@@ -156,7 +157,7 @@ fun HomeScreen(
 private fun Explore(
     state: JourneyState, usingMock: Boolean, onSearch: () -> Unit, onPlace: (Place) -> Unit, onProfile: () -> Unit,
     onStation: (String) -> Unit, onOpenSaved: (SavedPlace) -> Unit, onSetSlot: (SavedKind) -> Unit,
-    onRefreshNearby: () -> Unit,
+    onRefreshNearby: () -> Unit, onLocate: () -> Unit,
 ) {
     var recenter by remember { mutableIntStateOf(0) }
     // Refresh live arrivals once a minute while Explore is on screen.
@@ -216,10 +217,14 @@ private fun Explore(
                     .graphicsLayer { alpha = fadeAbove(sheet.heightPx, midPx, topPx) },
                 verticalAlignment = Alignment.Bottom,
             ) {
-                Box(Modifier.weight(1f)) { if (state.nearby.any { it.live }) LivePill(liveVehicleCount(state.nearby)) }
+                Spacer(Modifier.weight(1f))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     ZoomControls(map)
-                    RoundIconButton(GajaIcons.MyLocation, "My location", { recenter++ }, tint = Accent)
+                    RoundIconButton(GajaIcons.MyLocation, "My location", {
+                        // Ask for a fresh fix too: the one taken at launch may have been missing. The map
+                        // follows by itself once it arrives, since the camera centres on the user.
+                        onLocate(); recenter++
+                    }, tint = Accent)
                 }
             }
             NearbySheet(sheet, stops, state.nearby, nearbySubtitle(state), linked = state.nearbyStation != null) { state.nearbyStation?.let { onStation(it.id) } }
@@ -345,23 +350,6 @@ private fun RecentRoutes(recents: List<RecentTrip>, onRecent: (RecentTrip) -> Un
                 }
             }
         }
-    }
-}
-
-/** Vehicles due within 15 minutes on the Nearby board (sample data). */
-private fun liveVehicleCount(departures: List<Departure>) =
-    departures.filter { it.live }.sumOf { d -> (listOf(d.minutes) + d.nextMinutes).count { it <= 15 } }
-
-@Composable
-private fun LivePill(count: Int) {
-    Row(
-        Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(Card.copy(alpha = 0.96f))
-            .border(1.dp, Stroke, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(GajaIcons.Live, null, tint = Accent, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(8.dp))
-        Text("Live · $count vehicles nearby", color = TextPrimary, style = MaterialTheme.typography.labelLarge)
     }
 }
 

@@ -69,10 +69,12 @@ internal object NetworkLayers {
 
         // "Line colour + 45% glow" from the night map style.
         style.addLayer(lineLayer("gaja-net-halo", LINES) {
+            slot(LINE_SLOT)
             lineColor(color); lineWidth(byZoom(9.0 to 6.0, 13.0 to 13.0, 16.0 to 28.0)); lineBlur(byZoom(9.0 to 4.0, 13.0 to 9.0, 16.0 to 18.0))
             lineOpacity(0.45); lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
         })
         style.addLayer(lineLayer("gaja-net-line", LINES) {
+            slot(LINE_SLOT)
             lineColor(color); lineWidth(byZoom(9.0 to 1.6, 13.0 to 3.6, 16.0 to 7.0))
             lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
         })

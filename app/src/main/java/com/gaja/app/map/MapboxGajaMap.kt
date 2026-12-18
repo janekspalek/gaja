@@ -3,6 +3,7 @@ package com.gaja.app.map
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -51,6 +52,12 @@ const val GAJA_STYLE_URL = Style.STANDARD
 private const val LINES = "gaja-lines"
 private const val POINTS = "gaja-points"
 
+/**
+ * Where our lines sit in the Standard style: above the roads, below the place icons and labels, so a
+ * route or subway line never draws over a shop pin. Dots and station names stay on top (no slot).
+ */
+internal const val LINE_SLOT = "middle"
+
 @Composable
 fun MapboxGajaMap(
     content: MapContent,
@@ -72,6 +79,7 @@ fun MapboxGajaMap(
     val latestInsets by androidx.compose.runtime.rememberUpdatedState(insets)
     val latestCamera by androidx.compose.runtime.rememberUpdatedState(camera)
     var appliedInsets by remember { mutableStateOf<EdgeInsets?>(null) }
+    var mapBearing by remember { mutableFloatStateOf(0f) }
     // The style-loaded callback is registered once; read the latest content through this,
     // otherwise it draws whatever was passed on first composition (often still empty).
     val latestContent by androidx.compose.runtime.rememberUpdatedState(content)
@@ -119,10 +127,15 @@ fun MapboxGajaMap(
                 }
             }
         }
+        // The marker stays upright on screen, so its beam needs the map's rotation to keep pointing
+        // at the real-world heading.
+        MapEffect(Unit) { mapView ->
+            mapView.mapboxMap.subscribeCameraChanged { mapBearing = mapView.mapboxMap.cameraState.bearing.toFloat() }
+        }
         content.user?.let { u ->
             ViewAnnotation(
                 options = viewAnnotationOptions { geometry(u.point()); allowOverlap(true) },
-            ) { UserPuck() }
+            ) { UserPuck(rememberCompassHeading(u), mapBearing) }
         }
         content.destination?.let { d ->
             ViewAnnotation(
@@ -238,12 +251,14 @@ private fun ensureLayers(mapView: MapView) {
     }
     // Wide soft halo, then a tighter bright glow: matches the neon look in the designs.
     style.addLayer(lineLayer("gaja-line-halo", LINES) {
+        slot(LINE_SLOT)
         filter(ride)
         lineColor(color); lineWidth(byZoom(11.0 to 30.0, 14.0 to 44.0, 17.0 to 72.0)); lineBlur(byZoom(11.0 to 20.0, 14.0 to 30.0, 17.0 to 48.0))
         lineOpacity(Expression.product(opacity, Expression.literal(0.55)))
         lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
     })
     style.addLayer(lineLayer("gaja-line-glow", LINES) {
+        slot(LINE_SLOT)
         filter(ride)
         lineColor(color); lineWidth(byZoom(11.0 to 16.0, 14.0 to 22.0, 17.0 to 34.0)); lineBlur(byZoom(11.0 to 8.0, 14.0 to 11.0, 17.0 to 16.0))
         lineOpacity(opacity)
@@ -251,28 +266,33 @@ private fun ensureLayers(mapView: MapView) {
     })
     // Dark casing keeps the line edge crisp over bright roads and labels.
     style.addLayer(lineLayer("gaja-line-casing", LINES) {
+        slot(LINE_SLOT)
         filter(ride)
         lineColor("#0A0C10"); lineWidth(byZoom(11.0 to 9.0, 14.0 to 12.0, 17.0 to 18.0))
         lineOpacity(Expression.product(opacity, Expression.literal(0.6)))
         lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
     })
     style.addLayer(lineLayer("gaja-line", LINES) {
+        slot(LINE_SLOT)
         filter(ride)
         lineColor(color); lineWidth(byZoom(11.0 to 6.0, 14.0 to 8.0, 17.0 to 13.0)); lineOpacity(opacity)
         lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
     })
     // Walking: round dots (zero-length dashes with round caps) on a dark casing, with a faint glow.
     style.addLayer(lineLayer("gaja-walk-casing", LINES) {
+        slot(LINE_SLOT)
         filter(isWalk)
         lineColor("#0A0C10"); lineWidth(byZoom(11.0 to 7.0, 14.0 to 9.0, 17.0 to 13.0)); lineOpacity(0.55)
         lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
     })
     style.addLayer(lineLayer("gaja-walk-glow", LINES) {
+        slot(LINE_SLOT)
         filter(isWalk)
         lineColor("#FFFFFF"); lineWidth(byZoom(11.0 to 6.0, 14.0 to 10.0, 17.0 to 16.0)); lineBlur(6.0); lineOpacity(0.18)
         lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)
     })
     style.addLayer(lineLayer("gaja-walk", LINES) {
+        slot(LINE_SLOT)
         filter(isWalk)
         lineColor("#FFFFFF"); lineWidth(byZoom(11.0 to 4.5, 14.0 to 6.0, 17.0 to 9.0)); lineOpacity(Expression.product(opacity, Expression.literal(0.95)))
         lineDasharray(listOf(0.0, 1.8)); lineCap(LineCap.ROUND); lineJoin(LineJoin.ROUND)
@@ -280,6 +300,7 @@ private fun ensureLayers(mapView: MapView) {
     })
     // Station concourse: a thin dashed accent outline under the exit badges.
     style.addLayer(lineLayer("gaja-outline", LINES) {
+        slot(LINE_SLOT)
         filter(isOutline)
         lineColor(Accent.hex()); lineWidth(1.6); lineOpacity(0.75); lineDasharray(listOf(3.0, 2.0))
         lineJoin(LineJoin.ROUND); lineEmissiveStrength(1.0)

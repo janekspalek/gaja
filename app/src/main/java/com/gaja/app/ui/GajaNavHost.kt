@@ -113,6 +113,7 @@ fun GajaNavHost(container: AppContainer) {
                 onClearRecents = vm::clearRecents,
                 onClearRides = vm::clearRides,
                 onRefreshNearby = vm::refreshNearby,
+                onLocate = vm::refreshLocation,
             )
         }
 
