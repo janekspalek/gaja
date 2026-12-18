@@ -6,14 +6,13 @@
 
 1. [Introduction](#1-introduction)
 2. [Application overview](#2-application-overview)
-3. [Design](#3-design)
-4. [User flow and screens](#4-user-flow-and-screens)
-5. [Implemented functions](#5-implemented-functions)
-6. [Data sources and APIs](#6-data-sources-and-apis)
-7. [Testing](#7-testing)
-8. [Use of AI tools](#8-use-of-ai-tools)
-9. [Limitations](#9-limitations)
-10. [Running the project](#10-running-the-project)
+3. [Design and screens](#3-design-and-screens)
+4. [Implemented functions](#4-implemented-functions)
+5. [Data sources and APIs](#5-data-sources-and-apis)
+6. [Testing](#6-testing)
+7. [Use of AI tools](#7-use-of-ai-tools)
+8. [Limitations](#8-limitations)
+9. [Running the project](#9-running-the-project)
 
 ---
 
@@ -41,7 +40,7 @@ are not running); and visible crowding on buses.
 
 ![Gaja: Seoul transit, live. Explore, Plan trip and Route details](screenshots/github-banner.png)
 
-Main flow (details in [section 4](#4-user-flow-and-screens)):
+Main flow (details in [section 3](#3-design-and-screens)):
 
 ```
 Splash (first launch only)
@@ -64,7 +63,9 @@ Explore ── "Where to?" ──► Search ──► Route options ──► Ro
 | Data | Seoul open data (data.go.kr), Mapbox Search |
 | Version | 0.1 |
 
-## 3. Design
+## 3. Design and screens
+
+### 3.1 Design
 
 The screens were designed first as mockups in Claude Design and then built in Jetpack Compose to match.
 The app has one dark "night" theme, because it is mostly used outside and at night, and a dark map
@@ -109,12 +110,10 @@ placed above the roads and below the labels.
 </tr>
 </table>
 
-## 4. User flow and screens
-
-All screenshots are from the current app on an Android emulator with **live data**. The example trip
+The screenshots below are from the current app on an Android emulator with **live data**. The example trip
 goes from Gangnam Station to the High School Attached to Dankook University.
 
-### 4.1 First launch
+### 3.2 First launch
 
 <table>
 <tr>
@@ -130,7 +129,7 @@ the app.</td>
 </tr>
 </table>
 
-### 4.2 Explore
+### 3.3 Explore
 
 <table>
 <tr>
@@ -148,7 +147,7 @@ appear as you zoom in.</td>
 </tr>
 </table>
 
-### 4.3 Plan a trip
+### 3.4 Plan a trip
 
 <table>
 <tr>
@@ -166,7 +165,7 @@ walk. Tap a stop to open its station.</td>
 </tr>
 </table>
 
-### 4.4 On the way
+### 3.5 On the way
 
 <table>
 <tr>
@@ -183,38 +182,7 @@ timetable.</td>
 </tr>
 </table>
 
-### 4.5 Station
-
-<table>
-<tr>
-<td width="33%"><img src="screenshots/station.png" alt="Station departures"></td>
-<td width="33%"><img src="screenshots/station-exits.png" alt="Station exits"></td>
-<td width="33%"></td>
-</tr>
-<tr>
-<td><b>Departures.</b> Trains per line and direction with crowding, then live buses outside. Train
-times are sample data for now (see section 9).</td>
-<td><b>Exits.</b> Exit map and list, sorted by walking distance, with the closest exit highlighted.</td>
-<td></td>
-</tr>
-</table>
-
-### 4.6 Routes, Tickets and Saved
-
-<table>
-<tr>
-<td width="33%"><img src="screenshots/tab-routes.png" alt="Routes"></td>
-<td width="33%"><img src="screenshots/tab-tickets.png" alt="Tickets"></td>
-<td width="33%"><img src="screenshots/tab-saved.png" alt="Saved"></td>
-</tr>
-<tr>
-<td><b>Routes.</b> Recent trips. One tap plans the same trip again.</td>
-<td><b>Tickets.</b> Monthly T-money estimate from ride history, a short guide to fares and past rides.</td>
-<td><b>Saved.</b> Home, Work, your own places and stations, and popular Seoul destinations.</td>
-</tr>
-</table>
-
-### 4.7 Errors and About
+### 3.6 Errors and About
 
 <table>
 <tr>
@@ -230,7 +198,7 @@ route found, no route right now (night), outside Seoul, daily API limit reached.
 </tr>
 </table>
 
-## 5. Implemented functions
+## 4. Implemented functions
 
 - **Map and location:** 3D map of Seoul with the subway network drawn as coloured lines.
   A "My location" button shows your position with a pulsing marker and a direction beam from the compass.
@@ -248,7 +216,7 @@ route found, no route right now (night), outside Seoul, daily API limit reached.
 - **Error handling:** Clear messages when you are offline, no route is found, the destination is
   outside Seoul or the daily data limit is reached.
 
-### 5.1 Examples
+### 4.1 Examples
 
 **Live bus arrival (sample data):** An excerpt of a real answer from Seoul's bus arrival service for
 the stop at Gangnam Station Exit 8:
@@ -312,7 +280,7 @@ fun alertFor(step: Int, destinationName: String, pos: LatLng? = null): TripAlert
 The alert fires one stop before the place to get off. When the stops in between are not known, it
 waits until GPS puts you close to the stop instead.
 
-## 6. Data sources and APIs
+## 5. Data sources and APIs
 
 **Seoul open data (data.go.kr):** Routes and live bus data come from services run by the Seoul
 Metropolitan Government, published on Korea's open data portal and licensed under KOGL Type 1.
@@ -337,7 +305,7 @@ the subway network on the map.
 is used up, the app says that live data is paused instead of showing an empty screen. The API keys are
 kept in `local.properties`, which is not committed to the repository.
 
-## 7. Testing
+## 6. Testing
 
 **Unit tests:** 64 JVM unit tests, all passing (`./gradlew testDebugUnitTest`):
 
@@ -353,7 +321,7 @@ kept in `local.properties`, which is not committed to the repository.
 | `FareTest` | Fare estimate | 3 |
 | `RouteShapeTest` | Cutting a bus route's stops and street path to the part you ride | 3 |
 
-## 8. Use of AI tools
+## 7. Use of AI tools
 
 **Tool:** Claude Code (Anthropic)
 
@@ -365,13 +333,13 @@ were only committed and pushed when I asked for it.
 **How the results were checked:** Every change was built, the unit tests were run, and the app was
 checked on the Android emulator and compared with my design mockups before I accepted it.
 
-## 9. Limitations
+## 8. Limitations
 
 - **Seoul only:** the app plans trips within Seoul; other cities are not supported.
 - **Live subway times not connected:** train departures use sample data.
 - **Outside Seoul:** the map shows Seoul, without a location marker.
 
-## 10. Running the project
+## 9. Running the project
 
 1. Open the project in Android Studio.
 2. Add keys to `local.properties` (`SEOUL_API_KEY`, `MAPBOX_ACCESS_TOKEN`; optional `USE_MOCK=true`).
