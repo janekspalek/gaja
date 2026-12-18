@@ -72,28 +72,123 @@ Explore ── "Where to?" ──► Search ──► Route options ──► Ro
 
 ## 4. User flow and screens
 
-*One subsection per screen: a screenshot, what the user sees, what they can do, where it leads.*
+All screenshots are from the current app on an Android emulator with **live data**. The example trip
+goes from Gangnam Station to the High School Attached to Dankook University.
 
-**Overall flow** (draw as a diagram or list):
+### 4.1 First launch
 
-`Splash / permission → Explore → Search → Route options → Route details → Live trip`
-with side paths to `Station`, `Tickets`, `Saved`, `Routes (recent)` and `About`.
+<table>
+<tr>
+<td width="33%"><img src="screenshots/splash.png" alt="Splash"></td>
+<td width="33%"><img src="screenshots/permission.png" alt="Location permission"></td>
+<td width="33%"></td>
+</tr>
+<tr>
+<td><b>Splash.</b> Shown only on first launch. <i>Get started</i> moves on.</td>
+<td><b>Location.</b> Says why Gaja needs location before Android asks. <i>Not now</i> still opens
+the app.</td>
+<td></td>
+</tr>
+</table>
 
-| # | Screen | Screenshot | What to describe |
-|---|---|---|---|
-| 4.1 | Splash and permission | TODO | First launch, why location is requested |
-| 4.2 | Explore | `screenshots/explore.png` | Map, shortcut chips (Home, Work), Nearby sheet with live buses, location marker |
-| 4.3 | Network map | `screenshots/network-map.png` | The whole subway network with names appearing as you zoom |
-| 4.4 | Search | `screenshots/search.png` | Korean and English search, recents, results |
-| 4.5 | Route options | `screenshots/route-options.png` | Best / Subway tabs, times, fares, live bus waits |
-| 4.6 | Route details | `screenshots/route-detail-bus.png`, `screenshots/route-detail-next-buses.png` | Step-by-step legs, stops in between, next buses |
-| 4.7 | Live trip | `screenshots/live-trip.png` | GPS tracking, get-off alert, sharing arrival |
-| 4.8 | Station | `screenshots/station.png`, `screenshots/station-exits.png` | Departures per direction, exits map with concourse outline |
-| 4.9 | Tickets | `screenshots/tab-tickets.png` | Past rides |
-| 4.10 | Routes (recent) | `screenshots/tab-routes.png` | Recent trips |
-| 4.11 | Saved | `screenshots/tab-saved.png` | Home, Work, places |
-| 4.12 | Error states | `screenshots/error-offline.png` | Offline, no route found, outside Seoul, API limit reached |
-| 4.13 | About | TODO (new screenshot) | Version, status, data sources with links |
+### 4.2 Explore
+
+<table>
+<tr>
+<td width="33%"><img src="screenshots/explore.png" alt="Explore"></td>
+<td width="33%"><img src="screenshots/nearby-expanded.png" alt="Nearby sheet expanded"></td>
+<td width="33%"><img src="screenshots/network-map.png" alt="Subway network"></td>
+</tr>
+<tr>
+<td><b>Home.</b> 3D night map around you, with <i>Where to?</i> and shortcuts for Home, Work and saved
+places with travel times.</td>
+<td><b>Nearby.</b> Pull the sheet up for live buses at the closest stop: minutes, the next bus and
+crowding. Filter by Subway or Bus.</td>
+<td><b>Subway network.</b> Zoom out to see every line in its official colour. Station dots and names
+appear as you zoom in.</td>
+</tr>
+</table>
+
+### 4.3 Plan a trip
+
+<table>
+<tr>
+<td width="33%"><img src="screenshots/search.png" alt="Search"></td>
+<td width="33%"><img src="screenshots/route-options.png" alt="Route options"></td>
+<td width="33%"><img src="screenshots/route-detail-bus.png" alt="Route details"></td>
+</tr>
+<tr>
+<td><b>Search.</b> Type in English ("dankook") or Korean. Stations, places and addresses come up as
+you type.</td>
+<td><b>Route options.</b> <i>Best / Subway / Bus</i> filters. Each card shows time, line chips, fare
+and a live countdown for the first bus.</td>
+<td><b>Route details.</b> Step-by-step timeline: walk to the stop, board bus 340, 7 stops, get off,
+walk. Tap a stop to open its station.</td>
+</tr>
+</table>
+
+### 4.4 On the way
+
+<table>
+<tr>
+<td width="33%"><img src="screenshots/route-detail-next-buses.png" alt="Next buses"></td>
+<td width="33%"><img src="screenshots/live-trip.png" alt="Live trip"></td>
+<td width="33%"></td>
+</tr>
+<tr>
+<td><b>Next buses.</b> Minutes and stops away, crowding, low-floor tag and later buses from the
+timetable.</td>
+<td><b>Live trip.</b> <i>Start trip</i> follows you by GPS: the current step on top and a rail of
+<i>Now → Board → Get off → Arrive</i>. Arrival time can be shared.</td>
+<td></td>
+</tr>
+</table>
+
+### 4.5 Station
+
+<table>
+<tr>
+<td width="33%"><img src="screenshots/station.png" alt="Station departures"></td>
+<td width="33%"><img src="screenshots/station-exits.png" alt="Station exits"></td>
+<td width="33%"></td>
+</tr>
+<tr>
+<td><b>Departures.</b> Trains per line and direction with crowding, then buses outside.</td>
+<td><b>Exits.</b> Exit map and list, sorted by walking distance, with the closest exit highlighted.</td>
+<td></td>
+</tr>
+</table>
+
+### 4.6 Routes, Tickets and Saved
+
+<table>
+<tr>
+<td width="33%"><img src="screenshots/tab-routes.png" alt="Routes"></td>
+<td width="33%"><img src="screenshots/tab-tickets.png" alt="Tickets"></td>
+<td width="33%"><img src="screenshots/tab-saved.png" alt="Saved"></td>
+</tr>
+<tr>
+<td><b>Routes.</b> Recent trips. One tap plans the same trip again.</td>
+<td><b>Tickets.</b> Monthly T-money estimate from ride history, a short guide to fares and past rides.</td>
+<td><b>Saved.</b> Home, Work, your own places and stations, and popular Seoul destinations.</td>
+</tr>
+</table>
+
+### 4.7 Errors and About
+
+<table>
+<tr>
+<td width="33%"><img src="screenshots/error-offline.png" alt="Offline"></td>
+<td width="33%"><img src="screenshots/about.png" alt="About"></td>
+<td width="33%"></td>
+</tr>
+<tr>
+<td><b>Offline.</b> A clear page with <i>Try again</i> instead of a blank screen. Other states: no
+route found, no route right now (night), outside Seoul, daily API limit reached.</td>
+<td><b>About.</b> Opened from the 가 button. Version, data status and data sources with links.</td>
+<td></td>
+</tr>
+</table>
 
 ## 5. Implemented functions
 

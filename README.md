@@ -37,7 +37,7 @@ Work and saved places show the travel time.</td>
 <td><b>Subway network.</b> Every Seoul subway line, Korail line and extension is drawn in its official
 colour. Lines meet at shared dots at transfer stations, like on Naver Map. Bundled data covers
 560+ stations (690 platforms).</td>
-<td><b>English search.</b> Type in English ("hongik", "seoul stat") and Gaja finds the station and lists
+<td><b>English search.</b> Type in English ("dankook", "seoul stat") and Gaja finds the station and lists
 its lines. Places and addresses come from Mapbox Search.</td>
 </tr>
 </table>
